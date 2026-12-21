@@ -1,0 +1,3276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CreditDesk</title>
+  <link rel="icon" type="image/png" href="/static/qrl-icon.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #0f1923;
+      --ink-light: #4a5568;
+      --paper:     #f7f4ef;
+      --card:      #ffffff;
+      --accent:    #c84b2f;
+      --accent2:   #1a6b4a;
+      --border:    #e2ddd6;
+      --shadow:    0 2px 16px rgba(15,25,35,0.08);
+      --sidebar-w: 240px;
+      --blue:      #2563eb;
+      --amber:     #d97706;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top Header ── */
+    header {
+      background: var(--ink);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 10;
+    }
+    header .logo-mark {
+      height: 40px;
+      padding: 4px 10px;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex; align-items: center;
+    }
+    header .logo-mark img {
+      height: 100%; width: auto;
+      display: block;
+    }
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 400;
+    }
+    header .header-right {
+      margin-left: auto;
+      display: flex; align-items: center; gap: 16px;
+    }
+    header .header-right span { color: #8899aa; font-size: 12px; font-weight: 300; }
+
+    /* ── Layout ── */
+    .app-layout { display: flex; flex: 1; min-height: 0; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--ink);
+      border-right: 1px solid #1a2a3a;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .sidebar .nav-section { padding: 0 16px; margin-bottom: 8px; }
+    .sidebar .nav-section-title {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+      text-transform: uppercase; color: #556677; padding: 8px 12px;
+    }
+    .sidebar .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      color: #8899aa; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; text-decoration: none;
+    }
+    .sidebar .nav-item:hover { background: rgba(255,255,255,0.06); color: #cdd6e0; }
+    .sidebar .nav-item.active { background: rgba(200,75,47,0.15); color: #f0a08a; }
+    .sidebar .nav-item i { width: 18px; text-align: center; font-size: 14px; }
+    .sidebar-spacer { flex: 1; }
+    .sidebar .nav-footer { padding: 16px; border-top: 1px solid #1a2a3a; margin-top: 8px; }
+    .sidebar .nav-footer .nav-item { color: #556677; font-size: 12px; }
+
+    /* ── Main Content ── */
+    .main-content { flex: 1; overflow-y: auto; padding: 24px 32px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-header { margin-bottom: 16px; }
+    .page-header h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; }
+    .page-header p { color: var(--ink-light); font-size: 13px; margin-top: 4px; }
+
+    /* ── Card ── */
+    .page-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1100px; }
+    .card {
+      background: var(--card); border-radius: 16px;
+      border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px;
+    }
+    .card-title {
+      font-family: 'DM Serif Display', serif; font-size: 18px; font-weight: 400;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .card-title .icon {
+      width: 30px; height: 30px; background: #fff3f0; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+
+    /* ── Form ── */
+    .field { margin-bottom: 18px; }
+    label {
+      display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+      text-transform: uppercase; color: var(--ink-light); margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+      background: #fdfcfa; transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200,75,47,0.1);
+      background: #fff;
+    }
+    input[type="date"] { cursor: pointer; }
+    input[type="range"] { padding: 0; border: none; background: transparent; border-radius: 0; box-shadow: none; }
+    input[type="range"]:focus { border: none; box-shadow: none; background: transparent; }
+    .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .days-badge {
+      display: inline-block; margin-top: 8px; padding: 4px 12px;
+      background: #f0f7f4; border-radius: 20px; font-size: 12px; font-weight: 600;
+      color: var(--accent2); border: 1px solid #c3e0d4;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%; margin-top: 8px; padding: 13px;
+      color: #fff; border: none; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.3px; transition: background 0.2s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover { background: #b03d23; }
+    .btn-blue { background: var(--blue); }
+    .btn-blue:hover { background: #1d4ed8; }
+    .btn-green { background: var(--accent2); }
+    .btn-green:hover { background: #155e3e; }
+    .btn-amber { background: var(--amber); }
+    .btn-amber:hover { background: #b45309; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+    .btn .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+    /* ── Results (Loan) ── */
+    .results-card { display: flex; flex-direction: column; }
+    .result-placeholder {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 40px 20px; color: #aaa; gap: 12px;
+    }
+    .result-placeholder .big-icon { font-size: 48px; opacity: 0.4; color: var(--ink); }
+    .result-placeholder p { font-size: 14px; line-height: 1.6; }
+    .result-rows { display: none; flex-direction: column; }
+    .result-rows.visible { display: flex; }
+    .result-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row .label { color: var(--ink-light); }
+    .result-row .value { font-weight: 600; }
+    .result-row .value.green { color: var(--accent2); }
+    .result-row .value.red { color: var(--accent); }
+    .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    .total-banner {
+      margin-top: auto; background: var(--ink); border-radius: 14px;
+      padding: 16px 20px; display: none;
+    }
+    .total-banner.visible { display: block; }
+    .total-banner .total-label { font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: #8899aa; font-weight: 600; margin-bottom: 4px; }
+    .total-banner .total-amount { font-family: 'DM Serif Display', serif; font-size: 22px; color: #fff; }
+    .total-banner .total-sub { margin-top: 6px; font-size: 12px; color: #8899aa; }
+    .total-banner .total-sub span { color: #f0b97d; font-weight: 600; }
+
+    /* ── AA Stepper ── */
+    .stepper { display: flex; gap: 0; margin-bottom: 28px; max-width: 700px; }
+    .step {
+      flex: 1; text-align: center; padding: 12px 8px;
+      background: #eae6df; border-right: 2px solid var(--paper);
+      font-size: 12px; font-weight: 600; color: #999; position: relative; transition: all 0.3s;
+    }
+    .step:first-child { border-radius: 10px 0 0 10px; }
+    .step:last-child { border-radius: 0 10px 10px 0; border-right: none; }
+    .step.active { background: var(--accent); color: #fff; }
+    .step.done { background: var(--accent2); color: #fff; cursor: pointer; }
+    .step.active { cursor: default; }
+    .step .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.2);
+      font-size: 11px; margin-right: 6px;
+    }
+
+    /* ── AA State card ── */
+    .aa-section { max-width: 700px; }
+    .aa-section .card { margin-bottom: 20px; }
+    .aa-step-content { display: none; }
+    .aa-step-content.active { display: block; }
+
+    /* ── Status badges ── */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .status-badge.pending { background: #fef3cd; color: #856404; }
+    .status-badge.active { background: #d4edda; color: #155724; }
+    .status-badge.ready { background: #cce5ff; color: #004085; }
+    .status-badge.failed { background: #f8d7da; color: #721c24; }
+
+    /* ── JSON / Log output ── */
+    .response-log {
+      background: #1a1a2e; color: #a8e6a3; border-radius: 10px;
+      padding: 14px 16px; font-family: 'Courier New', monospace;
+      font-size: 12px; max-height: 200px; overflow-y: auto;
+      margin-top: 12px; white-space: pre-wrap; word-break: break-all;
+    }
+
+    /* ── Info row ── */
+    .info-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row .il { color: var(--ink-light); }
+    .info-row .iv { font-weight: 600; font-family: 'Courier New', monospace; font-size: 12px; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .info-row .iv.copyable { cursor: pointer; color: var(--blue); }
+    .info-row .iv.copyable:hover { text-decoration: underline; }
+
+    /* ── FI Data: Account Tabs ── */
+    .acc-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .acc-tab {
+      padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: var(--ink-light);
+      transition: all 0.15s;
+    }
+    .acc-tab:hover { border-color: var(--accent); color: var(--ink); }
+    .acc-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .acc-tab .acc-tab-fip { font-size: 10px; font-weight: 400; opacity: 0.7; display: block; margin-top: 2px; }
+
+    .acc-panel { display: none; }
+    .acc-panel.active { display: block; }
+
+    /* ── Account summary card ── */
+    .acc-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .acc-stat {
+      background: #f9f7f4; border-radius: 12px; padding: 16px;
+      border: 1px solid var(--border);
+    }
+    .acc-stat .stat-label { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--ink-light); margin-bottom: 4px; }
+    .acc-stat .stat-value { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--ink); }
+    .acc-stat .stat-value.green { color: var(--accent2); }
+    .acc-stat .stat-value.red { color: var(--accent); }
+
+    /* ── Transaction table ── */
+    .txn-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+    .txn-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .txn-table th {
+      background: var(--ink); color: #cdd6e0; padding: 10px 14px;
+      text-align: left; font-weight: 600; font-size: 10px; letter-spacing: 0.8px;
+      text-transform: uppercase; position: sticky; top: 0;
+    }
+    .txn-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .txn-table tr:last-child td { border-bottom: none; }
+    .txn-table tr:hover td { background: #faf8f5; }
+    .txn-type-credit { color: var(--accent2); font-weight: 600; }
+    .txn-type-debit { color: var(--accent); font-weight: 600; }
+    .txn-table .txn-amount { font-family: 'Courier New', monospace; font-weight: 600; text-align: right; }
+    .txn-table .txn-balance { font-family: 'Courier New', monospace; color: var(--ink-light); text-align: right; }
+    .txn-count-badge { font-size: 12px; color: var(--ink-light); margin-bottom: 12px; }
+
+    /* ── Login Screen ── */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .login-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    /* Subtle pattern background matching sidebar feel */
+    .login-stars {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(1.5px 1.5px at 30px 40px, rgba(255,255,255,0.08), transparent),
+        radial-gradient(1px 1px at 80px 20px, rgba(255,255,255,0.06), transparent),
+        radial-gradient(1.5px 1.5px at 140px 60px, rgba(255,255,255,0.07), transparent),
+        radial-gradient(1px 1px at 180px 90px, rgba(255,255,255,0.05), transparent);
+      background-size: 200px 100px;
+      animation: twinkle 5s ease-in-out infinite alternate;
+    }
+    @keyframes twinkle { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+
+    /* Wrapper for panda + card */
+    .login-wrapper {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center;
+      animation: wrapperIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      opacity: 0; transform: translateY(40px);
+    }
+    @keyframes wrapperIn { to { opacity: 1; transform: translateY(0); } }
+
+    /* Panda — sits ON TOP of the card, overlapping */
+    .panda-wrap {
+      position: relative; z-index: 3;
+      margin-bottom: -60px;
+    }
+
+    /* Login card — uses --paper and --card from theme */
+    .login-box {
+      position: relative; z-index: 2;
+      background: var(--paper); border-radius: 24px;
+      padding: 80px 40px 36px;
+      width: 100%; max-width: 400px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Title */
+    .login-title {
+      text-align: center; margin-bottom: 24px;
+    }
+    .login-title h2 {
+      font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400;
+      color: var(--ink); margin-bottom: 4px;
+    }
+    .login-title p { color: var(--ink-light); font-size: 13px; }
+
+    /* Fields */
+    .login-box .login-field { margin-bottom: 18px; position: relative; }
+    .login-box .login-field label {
+      display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.8px;
+      text-transform: uppercase; color: var(--ink-light); margin-bottom: 6px;
+      transition: color 0.2s;
+    }
+    .login-box .login-field.focused label { color: var(--accent); }
+    .login-box .input-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .login-box .input-wrap .field-icon {
+      position: absolute; left: 14px; color: #b0aaa2; font-size: 14px;
+      transition: color 0.3s, transform 0.3s;
+    }
+    .login-box .login-field.focused .field-icon { color: var(--accent); transform: scale(1.15); }
+    .login-box .input-wrap input {
+      width: 100%; padding: 12px 44px 12px 42px;
+      border: 2px solid var(--border); border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+      background: var(--card); transition: all 0.3s ease; outline: none;
+    }
+    .login-box .input-wrap input:focus {
+      border-color: var(--accent); background: #fff;
+      box-shadow: 0 0 0 4px rgba(200,75,47,0.08);
+    }
+    .login-box .input-wrap input::placeholder { color: #c5bfb8; }
+    .toggle-password {
+      position: absolute; right: 12px; background: none; border: none;
+      color: #b0aaa2; cursor: pointer; font-size: 14px; padding: 4px;
+      transition: color 0.2s;
+    }
+    .toggle-password:hover { color: var(--ink); }
+
+    /* Error */
+    .login-error {
+      background: #fff5f5; color: var(--accent);
+      border: 1px solid #fecaca; border-radius: 10px;
+      padding: 10px 14px; font-size: 13px; margin-bottom: 16px;
+      display: none; align-items: center; gap: 8px;
+      animation: shakeError 0.5s ease;
+    }
+    .login-error.visible { display: flex; }
+    @keyframes shakeError {
+      0%,100% { transform: translateX(0); }
+      15% { transform: translateX(-10px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+    }
+
+    /* Button — uses accent coral like the rest of the app */
+    .login-btn {
+      width: 100%; margin-top: 8px; padding: 13px;
+      background: var(--accent);
+      color: #fff; border: none; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.3s ease;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,75,47,0.35); background: #b03d23; }
+    .login-btn:active { transform: translateY(0) scale(0.98); }
+    .login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+    .login-btn .spin { width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+    /* Footer */
+    .login-footer { text-align: center; margin-top: 20px; }
+    .login-footer span { font-size: 11px; color: var(--ink-light); }
+
+    #app-container { display: none; }
+    #app-container.visible { display: contents; }
+
+    @media (max-width: 480px) {
+      .login-box { margin: 0 16px; padding: 70px 24px 28px; }
+      .panda-wrap svg { width: 160px; }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) { .page-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 700px) { .sidebar { display: none; } .main-content { padding: 20px; } header { padding: 14px 16px; } }
+
+    /* ── Animations ── */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate { animation: fadeUp 0.35s ease forwards; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+    @keyframes rowIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+    .skeleton { background: linear-gradient(90deg, #f0ede8 25%, #e5e0d8 50%, #f0ede8 75%); background-size: 400px 100%; animation: shimmer 1.2s ease infinite; border-radius: 6px; height: 14px; width: 80px; display: inline-block; }
+    .result-row { opacity: 0; }
+    .result-row.row-visible { animation: rowIn 0.3s ease forwards; }
+
+    /* ── Document Checklist Panel ── */
+    .doc-checklist-toggle {
+      position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+      background: var(--primary); color: #fff; border: none; cursor: pointer;
+      padding: 12px 6px; border-radius: 8px 0 0 8px; font-size: 13px;
+      writing-mode: vertical-rl; text-orientation: mixed; z-index: 1001;
+      box-shadow: -2px 0 8px rgba(0,0,0,0.15); transition: right 0.3s ease;
+    }
+    .doc-checklist-toggle:hover { background: #1a3040; }
+    .doc-checklist-toggle.panel-open { right: 280px; }
+    .doc-checklist-panel {
+      position: fixed; right: -280px; top: 0; bottom: 0; width: 280px;
+      background: #fff; box-shadow: -3px 0 15px rgba(0,0,0,0.1);
+      z-index: 1000; transition: right 0.3s ease; overflow-y: auto;
+      display: flex; flex-direction: column;
+    }
+    .doc-checklist-panel.open { right: 0; }
+    .doc-checklist-header {
+      padding: 18px 16px 12px; border-bottom: 1.5px solid var(--border);
+      background: #fdfcfa; position: sticky; top: 0;
+    }
+    .doc-checklist-header h3 { font-family: 'DM Serif Display', serif; font-size: 17px; margin: 0 0 8px; }
+    .doc-checklist-progress { height: 6px; background: #e8e4de; border-radius: 3px; overflow: hidden; }
+    .doc-checklist-progress-bar { height: 100%; background: var(--accent2); border-radius: 3px; transition: width 0.3s ease; }
+    .doc-checklist-count { font-size: 11px; color: var(--ink-light); margin-top: 4px; }
+    .doc-checklist-body { padding: 12px 16px; flex: 1; }
+    .doc-check-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 0;
+      border-bottom: 1px solid #f0ede8; cursor: pointer; user-select: none;
+    }
+    .doc-check-item:last-child { border-bottom: none; }
+    .doc-check-item input[type="checkbox"] { display: none; }
+    .doc-check-box {
+      width: 20px; height: 20px; border-radius: 5px; border: 2px solid #c8c0b4;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: all 0.2s ease; font-size: 11px; color: transparent;
+    }
+    .doc-check-item.checked .doc-check-box {
+      background: var(--accent2); border-color: var(--accent2); color: #fff;
+    }
+    .doc-check-label { font-size: 13px; color: var(--ink); transition: all 0.2s; }
+    .doc-check-item.checked .doc-check-label { color: #999; text-decoration: line-through; }
+    @media (max-width: 700px) { .doc-checklist-toggle { display: none; } .doc-checklist-panel { display: none; } }
+
+    /* ── Restricted Professions (policy view) ── */
+    .restricted-card { max-width: 860px; padding: 0; overflow: hidden; }
+
+    .restricted-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      background: #fdfcfa;
+    }
+    .restricted-meta { display: flex; align-items: center; gap: 12px; }
+    .restricted-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 100px;
+      background: #fff3f0; border: 1px solid #f0c9bf;
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .restricted-count {
+      font-size: 12px; color: var(--ink-light); font-weight: 500;
+    }
+    .pulse-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); display: inline-block;
+      animation: subtlePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1;   box-shadow: 0 0 0 0   rgba(200,75,47,0.5); }
+      70%      { opacity: 0.6; box-shadow: 0 0 0 6px rgba(200,75,47,0);   }
+    }
+
+    .profile-group { padding: 8px 24px 4px; }
+    .profile-group + .profile-group { border-top: 1px solid var(--border); }
+    .profile-group-title {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--ink-light);
+      padding: 12px 0 6px;
+    }
+    .profile-rows {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    }
+    .profile-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 6px;
+      transition: background 0.15s;
+      cursor: default;
+    }
+    .profile-row:hover { background: #f7f4ef; }
+    .profile-icon {
+      color: var(--ink-light); font-size: 14px; width: 18px; text-align: center;
+      flex-shrink: 0;
+    }
+    .profile-name {
+      flex: 1; font-size: 13.5px; font-weight: 500; color: var(--ink);
+    }
+    .profile-qualifier {
+      font-size: 11px; font-weight: 400; color: var(--ink-light);
+      margin-left: 4px;
+    }
+    .profile-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); display: inline-block;
+      animation: subtlePulse 1.8s ease-in-out infinite;
+    }
+
+    .ineligible-note {
+      margin: 8px 24px 24px; padding: 14px 16px; border-radius: 8px;
+      background: #fdfcfa; border-left: 3px solid var(--accent);
+      font-size: 13px; color: var(--ink); line-height: 1.55;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .ineligible-note i { color: var(--accent); font-size: 14px; margin-top: 2px; flex-shrink: 0; }
+    .ineligible-note strong { color: var(--ink); font-weight: 600; }
+
+    @media (max-width: 700px) {
+      .profile-rows { grid-template-columns: 1fr; }
+      .restricted-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot, .status-dot { animation: none !important; }
+    }
+
+    /* ── Serviceable Map ── */
+    .map-card { padding: 0; overflow: hidden; }
+    .map-toolbar {
+      display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+      border-bottom: 1px solid var(--border); background: #fdfcfa;
+      flex-wrap: wrap;
+    }
+    .map-search-wrap {
+      display: flex; align-items: center; gap: 0;
+      background: #fff; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 0 12px; min-width: 280px; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .map-search-wrap:focus-within {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,75,47,0.08);
+    }
+    .map-search-wrap > i { color: var(--ink-light); font-size: 13px; }
+    .map-search-wrap input {
+      border: none !important; background: transparent !important;
+      padding: 10px 12px !important; flex: 1; font-size: 14px;
+      outline: none; box-shadow: none !important;
+    }
+    .map-search-btn {
+      background: var(--ink); color: #fff; border: none;
+      width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; font-size: 12px;
+    }
+    .map-search-btn:hover { background: var(--accent); }
+    .map-search-result {
+      font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 8px;
+      display: none; align-items: center; gap: 8px;
+    }
+    .map-search-result.show { display: inline-flex; }
+    .map-search-result.success { background: #f0f7f4; color: var(--accent2); border: 1px solid #c3e0d4; }
+    .map-search-result.fail    { background: #fff3f0; color: var(--accent); border: 1px solid #f0c9bf; }
+    .map-search-result.pending { background: #fdfcfa; color: var(--ink-light); border: 1px solid var(--border); }
+    .map-search-result .area-tag {
+      display: inline-block; margin-left: 8px; padding: 2px 8px;
+      background: rgba(255,255,255,0.7); border-radius: 6px;
+      font-size: 12px; font-weight: 600; color: var(--ink);
+      border: 1px solid rgba(15,25,35,0.08);
+    }
+
+    #map-canvas {
+      height: 620px; width: 100%; background: #f7f4ef;
+    }
+    /* CartoDB Positron is fairly light — soften it further to match warm paper bg */
+    .leaflet-tile-container { filter: saturate(0.55) brightness(1.02); }
+    .leaflet-container { background: #f7f4ef !important; font-family: 'DM Sans', sans-serif; }
+    .leaflet-popup-content-wrapper {
+      border-radius: 10px; box-shadow: 0 4px 20px rgba(15,25,35,0.12); border: 1px solid var(--border);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--ink);
+    }
+    .leaflet-popup-content .pop-city { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+    .leaflet-popup-content .pop-meta { font-size: 12px; color: var(--ink-light); }
+    .leaflet-popup-tip { box-shadow: none; }
+    .leaflet-control-attribution {
+      font-size: 10px !important; background: rgba(255,255,255,0.7) !important;
+      color: #888 !important; padding: 1px 6px !important;
+    }
+    .leaflet-control-zoom a {
+      background: #fff !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important;
+    }
+    .leaflet-control-zoom a:hover { background: var(--paper) !important; color: var(--accent) !important; }
+
+    .map-legend {
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+      padding: 12px 20px; border-top: 1px solid var(--border); background: #fdfcfa;
+      font-size: 12px; color: var(--ink-light);
+    }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .legend-swatch { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+    .swatch-region  { background: rgba(200,75,47,0.25); border: 1.5px solid #c84b2f; }
+    .swatch-pincode { background: #c84b2f; border-radius: 50%; width: 12px; height: 12px; box-shadow: 0 0 0 3px rgba(200,75,47,0.18); }
+    .swatch-grey    { background: #d8d3cc; border: 1px solid #c4bfb6; }
+    .legend-stats { margin-left: auto; font-weight: 500; color: var(--ink); }
+
+    /* Pulse animation for search highlight */
+    @keyframes pinPulse {
+      0%   { transform: scale(1);   box-shadow: 0 0 0 0 rgba(26,107,74,0.55); }
+      70%  { transform: scale(1.4); box-shadow: 0 0 0 18px rgba(26,107,74,0); }
+      100% { transform: scale(1);   box-shadow: 0 0 0 0 rgba(26,107,74,0); }
+    }
+    .pin-pulse {
+      animation: pinPulse 1.4s ease-out 2;
+      border-radius: 50%;
+    }
+
+    /* City labels rendered as divIcon markers */
+    .svc-label-icon { background: transparent !important; border: none !important; }
+    .svc-label-text {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #6a2614;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow:
+        0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff,
+        0 0 6px rgba(255,255,255,0.95);
+    }
+
+    /* Smoother stroke on regions */
+    .leaflet-interactive { transition: fill-opacity 0.15s ease; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN SCREEN ═══════════ -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-stars"></div>
+
+  <div class="login-wrapper" id="loginWrapper">
+    <!-- ── PANDA (big, sits on top of card) ── -->
+    <div class="panda-wrap">
+      <svg id="pandaSvg" viewBox="0 0 320 280" width="200" height="175">
+        <!-- Ears -->
+        <ellipse cx="82" cy="72" rx="36" ry="34" fill="#1a1a2e"/>
+        <ellipse cx="82" cy="72" rx="20" ry="18" fill="#2d2d44"/>
+        <ellipse cx="238" cy="72" rx="36" ry="34" fill="#1a1a2e"/>
+        <ellipse cx="238" cy="72" rx="20" ry="18" fill="#2d2d44"/>
+
+        <!-- Head -->
+        <ellipse cx="160" cy="148" rx="100" ry="88" fill="#f5f5f5"/>
+        <ellipse cx="160" cy="148" rx="100" ry="88" fill="none" stroke="#e0ddd8" stroke-width="1.5"/>
+
+        <!-- Eye patches (tilted) -->
+        <ellipse cx="118" cy="138" rx="32" ry="28" fill="#1a1a2e" transform="rotate(-8,118,138)"/>
+        <ellipse cx="202" cy="138" rx="32" ry="28" fill="#1a1a2e" transform="rotate(8,202,138)"/>
+
+        <!-- Eyes open -->
+        <g id="pandaEyesOpen">
+          <ellipse cx="118" cy="136" rx="16" ry="16" fill="#fff"/>
+          <circle id="pupilL" cx="118" cy="136" r="9" fill="#1a1a2e"/>
+          <circle class="pupil-glint-l" cx="113" cy="131" r="4" fill="#fff" opacity="0.9"/>
+          <circle cx="121" cy="133" r="2" fill="#fff" opacity="0.5"/>
+
+          <ellipse cx="202" cy="136" rx="16" ry="16" fill="#fff"/>
+          <circle id="pupilR" cx="202" cy="136" r="9" fill="#1a1a2e"/>
+          <circle cx="197" cy="131" r="4" fill="#fff" opacity="0.9"/>
+          <circle cx="205" cy="133" r="2" fill="#fff" opacity="0.5"/>
+        </g>
+
+        <!-- Eyes closed (happy squint) -->
+        <g id="pandaEyesClosed" style="display:none">
+          <path d="M100,136 Q118,126 136,136" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <path d="M184,136 Q202,126 220,136" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        </g>
+
+        <!-- Blink overlay (separate from cover) -->
+        <g id="pandaBlink" style="display:none">
+          <line x1="102" y1="136" x2="134" y2="136" stroke="#1a1a2e" stroke-width="4" stroke-linecap="round"/>
+          <line x1="186" y1="136" x2="218" y2="136" stroke="#1a1a2e" stroke-width="4" stroke-linecap="round"/>
+        </g>
+
+        <!-- Nose -->
+        <ellipse cx="160" cy="168" rx="12" ry="8" fill="#1a1a2e"/>
+        <ellipse cx="157" cy="166" rx="4" ry="2.5" fill="#2d2d44" opacity="0.5"/>
+
+        <!-- Mouth -->
+        <path id="pandaMouth" d="M145,180 Q160,194 175,180" fill="none" stroke="#1a1a2e" stroke-width="2.5" stroke-linecap="round"/>
+
+        <!-- Blush cheeks -->
+        <ellipse id="blushL" cx="88" cy="168" rx="16" ry="10" fill="#ff9a9e" opacity="0.25"/>
+        <ellipse id="blushR" cx="232" cy="168" rx="16" ry="10" fill="#ff9a9e" opacity="0.25"/>
+
+        <!-- Body (visible bottom) -->
+        <ellipse cx="160" cy="248" rx="72" ry="38" fill="#f5f5f5" stroke="#e0ddd8" stroke-width="1.5"/>
+        <ellipse cx="160" cy="252" rx="40" ry="18" fill="#e8e6e1"/>
+
+        <!-- Arms / Paws — these rise up to cover eyes -->
+        <g id="pandaHands">
+          <g id="pawL">
+            <ellipse cx="86" cy="250" rx="34" ry="24" fill="#1a1a2e"/>
+            <ellipse cx="76" cy="246" rx="8" ry="6" fill="#2d2d44" opacity="0.5"/>
+            <ellipse cx="90" cy="242" rx="7" ry="5" fill="#2d2d44" opacity="0.5"/>
+            <ellipse cx="100" cy="246" rx="6" ry="5" fill="#2d2d44" opacity="0.4"/>
+          </g>
+          <g id="pawR">
+            <ellipse cx="234" cy="250" rx="34" ry="24" fill="#1a1a2e"/>
+            <ellipse cx="224" cy="246" rx="8" ry="6" fill="#2d2d44" opacity="0.5"/>
+            <ellipse cx="238" cy="242" rx="7" ry="5" fill="#2d2d44" opacity="0.5"/>
+            <ellipse cx="248" cy="246" rx="6" ry="5" fill="#2d2d44" opacity="0.4"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ── CARD ── -->
+    <div class="login-box" id="loginBox">
+      <div class="login-title">
+        <h2>Welcome Back</h2>
+        <p>Sign in to CreditDesk</p>
+      </div>
+
+      <div class="login-error" id="loginError">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="loginErrorMsg">Invalid credentials</span>
+      </div>
+
+      <div class="login-field" id="usernameField">
+        <label>Username</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-user field-icon"></i>
+          <input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username"
+                 onfocus="onLoginFieldFocus('username')" onblur="onLoginFieldBlur('username')">
+        </div>
+      </div>
+
+      <div class="login-field" id="passwordField">
+        <label>Password</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-lock field-icon"></i>
+          <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password"
+                 onfocus="onLoginFieldFocus('password')" onblur="onLoginFieldBlur('password')">
+          <button type="button" class="toggle-password" onclick="togglePasswordVisibility()" tabindex="-1">
+            <i class="fa-solid fa-eye" id="togglePwdIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <button class="login-btn" onclick="handleLogin()" id="loginBtn">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </button>
+
+      <div class="login-footer">
+        <span>CreditDesk &copy; 2026</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ APP (hidden until auth) ═══════════ -->
+<div id="app-container">
+<header>
+  <div class="logo-mark"><img src="/static/Quick Rupee Loan.png" alt="Quick Rupee Loan"></div>
+  <h1>CreditDesk</h1>
+  <div class="header-right">
+    <span id="currentDate"></span>
+    <span id="loggedInUser" style="color:#f0a08a;font-weight:500;font-size:13px;"></span>
+    <button onclick="handleLogout()" style="background:none;border:1px solid #334;border-radius:8px;color:#8899aa;padding:6px 14px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s;" onmouseover="this.style.borderColor='#c84b2f';this.style.color='#f0a08a'" onmouseout="this.style.borderColor='#334';this.style.color='#8899aa'">
+      <i class="fa-solid fa-right-from-bracket"></i> Logout
+    </button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-section-title">Tools</div>
+      <a class="nav-item active" data-page="loan-calculator" onclick="showPage('loan-calculator', this)">
+        <i class="fa-solid fa-calculator"></i> Loan Calculator
+      </a>
+      <a class="nav-item" data-page="customer-behavior" onclick="showPage('customer-behavior', this)">
+        <i class="fa-solid fa-users-viewfinder"></i> Customer Behavior
+      </a>
+      <a class="nav-item" data-page="domain-verify" onclick="showPage('domain-verify', this)">
+        <i class="fa-solid fa-globe"></i> Domain Verification
+      </a>
+      <a class="nav-item" data-page="bsa" onclick="showPage('bsa', this)">
+        <i class="fa-solid fa-building-columns"></i> BSA
+      </a>
+      <a class="nav-item" data-page="payslip-check" onclick="showPage('payslip-check', this)">
+        <i class="fa-solid fa-file-invoice"></i> Payslip Check
+      </a>
+      <a class="nav-item" data-page="map" onclick="showPage('map', this)">
+        <i class="fa-solid fa-map-location-dot"></i> Serviceable Map
+      </a>
+      <a class="nav-item" data-page="ineligible" onclick="showPage('ineligible', this)">
+        <i class="fa-solid fa-user-xmark"></i> Not Eligible Professions
+      </a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Customer Data</div>
+      <a class="nav-item" data-page="credit-analyser" onclick="showPage('credit-analyser', this)">
+        <i class="fa-solid fa-user-check"></i> Credit Analyser
+      </a>
+    </div>
+    <div class="sidebar-spacer"></div>
+  </nav>
+
+  <div class="main-content">
+
+    <!-- ═══════════ PAGE: Loan Calculator ═══════════ -->
+    <div class="page active" id="page-loan-calculator">
+      <div class="page-header">
+        <h2>Loan Calculator</h2>
+        <p>Calculate interest, fees, and repayment for short-term loans</p>
+      </div>
+      <div class="page-grid">
+        <div class="card">
+          <div class="card-title"><div class="icon"><i class="fa-solid fa-file-invoice-dollar"></i></div> Loan Details</div>
+          <div class="field"><label>Loan Amount (&#8377;)</label><input type="number" id="loanAmount" placeholder="e.g. 50000" min="1000" /></div>
+          <div class="field">
+            <label>Loan Period</label>
+            <div class="date-row"><div><input type="date" id="startDate" /></div><div><input type="date" id="endDate" /></div></div>
+            <div id="daysBadge" class="days-badge" style="display:none">-- days</div>
+          </div>
+          <div class="field"><label>Interest Rate (% per day)</label><input type="number" id="interestRate" placeholder="e.g. 1.0" step="0.01" min="0.5" max="1" /></div>
+          <div class="field">
+            <label>Processing Fee <small style="color:#aaa">(<span id="feePercLabel">10</span>% = &#8377;<span id="feeAmtLabel">0</span>)</small></label>
+            <input type="range" id="feeSlider" min="5" max="10" step="0.5" value="10" style="width:100%;accent-color:var(--primary);cursor:pointer;" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin-top:2px;"><span>5%</span><span>10%</span></div>
+            <input type="hidden" id="processingFee" value="0" />
+          </div>
+          <button class="btn btn-primary" onclick="calculate()"><span class="spinner" style="display:none"></span><i class="fa-solid fa-circle-arrow-right btn-icon"></i> Calculate Loan</button>
+        </div>
+        <div class="card results-card">
+          <div class="card-title"><div class="icon"><i class="fa-solid fa-chart-pie"></i></div> Loan Summary</div>
+          <div class="result-placeholder" id="placeholder"><div class="big-icon"><i class="fa-solid fa-calculator"></i></div><p>Fill in the loan details<br/>and click Calculate to see the summary.</p></div>
+          <div class="result-rows" id="resultRows">
+            <div class="result-row"><span class="label">Loan Amount</span><span class="value" id="r-loan">--</span></div>
+            <div class="result-row"><span class="label">Disbursed Amount <small style="color:#aaa">(after fees)</small></span><span class="value green" id="r-disbursed">--</span></div>
+            <div class="result-row"><span class="label">Tenure</span><span class="value" id="r-days">--</span></div>
+            <div class="result-row"><span class="label">Interest Rate</span><span class="value" id="r-rate">--</span></div>
+            <div class="result-row"><span class="label">Interest Amount</span><span class="value red" id="r-interest">--</span></div>
+            <div class="divider"></div>
+            <div class="result-row"><span class="label">Processing Fee</span><span class="value" id="r-pfee">--</span></div>
+            <div class="result-row"><span class="label">GST on Processing Fee <small style="color:#aaa">(18%)</small></span><span class="value" id="r-gst">--</span></div>
+            <div class="result-row"><span class="label">Total Fees</span><span class="value red" id="r-totalfees">--</span></div>
+          </div>
+          <div class="total-banner" id="totalBanner">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+              <div>
+                <div class="total-label"><i class="fa-solid fa-hand-holding-dollar"></i> &nbsp;You Receive</div>
+                <div class="total-amount" id="r-disbursed2">&#8377;0</div>
+                <div class="total-sub">Amount in hand</div>
+              </div>
+              <div style="color:#8899aa; font-size:22px; padding-top:18px;">&rarr;</div>
+              <div style="text-align:right;">
+                <div class="total-label"><i class="fa-solid fa-money-bill-wave"></i> &nbsp;You Repay</div>
+                <div class="total-amount" id="r-total">&#8377;0</div>
+                <div class="total-sub">After <span id="r-days2">--</span> days</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PAGE: Credit Analyser ═══════════ -->
+    <div class="page" id="page-credit-analyser">
+      <div class="page-header">
+        <h2>Credit Analyser</h2>
+        <p>Evaluate credit eligibility based on income, CIBIL score, obligations and other parameters</p>
+      </div>
+      <div style="max-width:1100px;">
+        <!-- Compact form card with 2-col grid -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title"><div class="icon" style="background:#eef2ff;"><i class="fa-solid fa-user-shield" style="color:var(--blue);"></i></div> Applicant Details</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:14px 18px;">
+            <div class="field" style="margin-bottom:0;"><label>Lead ID</label><input type="text" id="ca-lead" placeholder="e.g. LD-10234" maxlength="50" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Monthly Income (&#8377;)</label><input type="text" id="ca-income" placeholder="e.g. 1,46,000" min="0" oninput="formatIndianComma(this)" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Fixed Obligations (&#8377;)</label><input type="text" id="ca-obligations" placeholder="e.g. 28,000" min="0" oninput="formatIndianComma(this)" /></div>
+            <div class="field" style="margin-bottom:0;"><label>CIBIL Score</label><input type="number" id="ca-cibil" placeholder="e.g. 678" min="300" max="900" /></div>
+            <div class="field" style="margin-bottom:0;"><label>CIBIL Overdue (6 months)</label><input type="number" id="ca-overdue" placeholder="e.g. 0" min="0" max="10" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Active EMI / Loans (6 months)</label><input type="number" id="ca-emi" placeholder="e.g. 0" min="0" max="10" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Running Payday Loans</label><input type="number" id="ca-payday" placeholder="e.g. 3" min="0" max="10" /></div>
+            <div class="field" style="margin-bottom:0;"><label>eNACH Bounces (6 months)</label><input type="number" id="ca-enach" placeholder="e.g. 3" min="0" max="10" /></div>
+          </div>
+          <!-- Document checklist + Analyse button row -->
+          <div style="display:flex; align-items:flex-end; gap:18px; margin-top:18px; flex-wrap:wrap;">
+            <div class="field" style="margin-bottom:0; flex:0 0 220px;"><label>Residence Type</label>
+              <select id="ca-residence">
+                <option value="own house">Own House</option>
+                <option value="rented">Rented</option>
+                <option value="company provided">Company Provided</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0; flex:1; min-width:280px;">
+              <label>Documents Collected</label>
+              <div id="ca-doc-dropdown" style="position:relative;">
+                <div id="ca-doc-trigger" onclick="toggleDocDropdown()" style="display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; background:#fff; font-size:13px; color:var(--ink); min-height:20px;">
+                  <span id="ca-doc-summary" style="color:var(--ink-light);">Select documents...</span>
+                  <i class="fa-solid fa-chevron-down" style="font-size:10px; color:var(--ink-light); transition:transform 0.2s;" id="ca-doc-arrow"></i>
+                </div>
+                <div id="ca-doc-list-dropdown" style="display:none; position:absolute; left:0; right:0; top:100%; margin-top:4px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); z-index:20; max-height:260px; overflow-y:auto; padding:6px 0;"></div>
+              </div>
+            </div>
+            <button class="btn btn-blue" style="max-width:260px; height:42px; white-space:nowrap;" onclick="analyzeCredit()"><span class="spinner" id="ca-spinner" style="display:none"></span><i class="fa-solid fa-magnifying-glass-dollar btn-icon" id="ca-btn-icon"></i> Analyse Credit</button>
+          </div>
+          <div style="margin-top:14px; padding:9px 14px; background:#fffbeb; border-left:3px solid #f59e0b; border-radius:8px; font-size:12.5px; color:#92400e; line-height:1.5;">
+            <i class="fa-solid fa-circle-info" style="margin-right:7px;"></i><strong>Note:</strong> For bachelor applicants, a minimum monthly salary of &#8377;1,50,000 is required.
+          </div>
+        </div>
+        <!-- Result section -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title"><div class="icon" style="background:#f0fdf4;"><i class="fa-solid fa-clipboard-check" style="color:var(--accent2);"></i></div> Analysis Result</div>
+          <div class="result-placeholder" id="ca-placeholder"><div class="big-icon"><i class="fa-solid fa-user-check"></i></div><p>Fill in the applicant details and click Analyse to see eligibility.</p></div>
+          <div id="ca-results" style="display:none;">
+            <!-- Decision Banner (top) -->
+            <div class="total-banner" id="ca-banner" style="display:none; margin-top:0; margin-bottom:18px; border-radius:14px; padding:20px 24px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div id="ca-banner-icon" style="font-size:14px; font-weight:700; color:#fff; letter-spacing:0.5px;"><i class="fa-solid fa-circle-check"></i> &nbsp;Decision</div>
+                  <div id="ca-banner-decision" style="font-family:'DM Serif Display',serif; font-size:26px; color:#fff; margin-top:4px;">--</div>
+                </div>
+                <div id="ca-banner-range" style="font-size:12px; color:rgba(255,255,255,0.8); text-align:right;">--</div>
+              </div>
+            </div>
+            <!-- Stats row -->
+            <div id="ca-stats-row" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-bottom:18px;">
+              <div id="ca-stat-status" style="border-radius:12px; padding:16px; border:1px solid #bbf7d0; background:linear-gradient(135deg,#f0fdf4,#dcfce7);">
+                <div style="font-size:10px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:#166534; margin-bottom:6px;">Status</div>
+                <div style="font-size:14px; font-weight:700;" id="ca-r-status">--</div>
+              </div>
+              <div id="ca-stat-score" style="border-radius:12px; padding:16px; border:1px solid #bfdbfe; background:linear-gradient(135deg,#eff6ff,#dbeafe);">
+                <div style="font-size:10px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:#1e40af; margin-bottom:6px;">Worthiness</div>
+                <div style="font-family:'DM Serif Display',serif; font-size:22px; color:#1e3a5f;" id="ca-r-score">--</div>
+              </div>
+              <div id="ca-stat-obligation" style="border-radius:12px; padding:16px; border:1px solid #fde68a; background:linear-gradient(135deg,#fffbeb,#fef3c7);">
+                <div style="font-size:10px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:#92400e; margin-bottom:6px;">Obligation</div>
+                <div style="font-family:'DM Serif Display',serif; font-size:22px; color:#78350f;" id="ca-r-obligation">--</div>
+              </div>
+              <div id="ca-stat-sanction" style="border-radius:12px; padding:16px; border:1px solid #c4b5fd; background:linear-gradient(135deg,#f5f3ff,#ede9fe);">
+                <div style="font-size:10px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:#5b21b6; margin-bottom:6px;">Sanction %</div>
+                <div style="font-family:'DM Serif Display',serif; font-size:22px; color:#4c1d95;" id="ca-r-pct">--</div>
+              </div>
+            </div>
+            <!-- Document Readiness -->
+            <div id="ca-doc-readiness" style="display:none; padding:14px 16px; background:#fdfcfa; border:1px solid var(--border); border-radius:12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                <span style="font-size:12px; font-weight:700; color:var(--ink);"><i class="fa-solid fa-clipboard-check" style="color:var(--primary);margin-right:6px;"></i> Documents</span>
+                <span id="ca-doc-score" style="font-size:12px; font-weight:700;"></span>
+              </div>
+              <div style="height:5px;background:#e8e4de;border-radius:3px;overflow:hidden;margin-bottom:10px;"><div id="ca-doc-bar" style="height:100%;border-radius:3px;transition:width 0.5s ease;"></div></div>
+              <div id="ca-doc-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+        <!-- PD Details card -->
+        <div id="pd-card" class="card" style="margin-bottom:20px; position:relative;">
+          <div id="pd-lock-overlay" style="position:absolute; inset:0; z-index:5; background:rgba(255,255,255,0.7); backdrop-filter:blur(3px); border-radius:inherit; display:flex; align-items:center; justify-content:center; cursor:not-allowed;">
+            <div style="text-align:center; color:#94a3b8;">
+              <i class="fa-solid fa-lock" style="font-size:28px; margin-bottom:8px; display:block;"></i>
+              <span style="font-size:13px; font-weight:600;">Run Credit Analysis first to unlock</span>
+            </div>
+          </div>
+          <div class="card-title"><div class="icon" style="background:#fef3c7;"><i class="fa-solid fa-clipboard-list" style="color:#d97706;"></i></div> PD (Physical Verification) Details</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:14px 18px;">
+            <div class="field" style="margin-bottom:0;"><label>Customer Name</label><input type="text" id="pd-name" placeholder="e.g. Sandeep NR" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Location</label><input type="text" id="pd-location" placeholder="e.g. Bangalore" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Case Type</label>
+              <select id="pd-casetype">
+                <option value="Fresh">Fresh</option>
+                <option value="Repeat">Repeat</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;"><label>Contact Number</label><input type="text" id="pd-contact" placeholder="e.g. 9845822453" /></div>
+            <div class="field" style="margin-bottom:0; grid-column: span 2;"><label>Home Address</label><input type="text" id="pd-address1" placeholder="e.g. #42, 2nd Cross, JP Nagar, Bangalore 560078" /></div>
+            <div class="field" style="margin-bottom:0; grid-column: span 2;"><label>Office Address</label><input type="text" id="pd-address2" placeholder="e.g. #10, 5th Main, Koramangala, Bangalore 560034" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Bank Account</label><input type="text" id="pd-bankname" placeholder="e.g. Axis Bank" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Sanction Amount (&#8377;)</label><input type="text" id="pd-sanction" placeholder="Auto-filled after analysis" oninput="formatIndianComma(this); calcAdminFee();" /></div>
+            <div class="field" style="margin-bottom:0;"><label>ROI (% per day)</label><input type="number" id="pd-roi" value="1" step="0.1" min="0" max="5" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Admin Fee (&#8377;)</label><input type="text" id="pd-adminfee" placeholder="e.g. 4,500" oninput="formatIndianComma(this)" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Repayment Date</label><input type="date" id="pd-repaydate" onchange="calcRepayDays()" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Number of Days</label><input type="text" id="pd-days" placeholder="Auto-calculated" readonly style="background:#f1f5f9;color:#475569;" /></div>
+            <div class="field" style="margin-bottom:0;"><label>Verification Type</label>
+              <select id="pd-verification">
+                <option value="Home Verification">Home Verification</option>
+                <option value="Office Verification">Office Verification</option>
+                <option value="Home + Office">Home + Office</option>
+                <option value="Online">Online</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0; grid-column: span 4;"><label>Remarks</label><textarea id="pd-remarks" rows="2" placeholder="Enter any remarks..." style="width:100%;resize:vertical;"></textarea></div>
+          </div>
+          <div id="pd-form-btn-wrap" style="display:none; margin-top:16px; text-align:center;">
+            <button class="btn btn-blue" style="max-width:320px;" onclick="generatePDForm()"><i class="fa-solid fa-file-lines btn-icon"></i> Generate PD Form</button>
+          </div>
+        </div>
+        <!-- PD Form (printable) -->
+        <div id="pd-form-card" class="card" style="display:none; margin-top:20px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;"><div class="icon" style="background:#fef3c7;"><i class="fa-solid fa-clipboard-list" style="color:#d97706;"></i></div> PD Verification Form</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-blue" style="padding:8px 18px; font-size:12px;" onclick="savePDFormPDF()"><i class="fa-solid fa-file-pdf btn-icon"></i> Save as PDF</button>
+              <button class="btn" style="padding:8px 18px; font-size:12px; background:#059669; color:#fff;" onclick="savePDFormExcel()"><i class="fa-solid fa-file-excel btn-icon"></i> Save as Excel</button>
+            </div>
+          </div>
+          <div id="pd-form-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PAGE: Customer Behavior ═══════════ -->
+    <div class="page" id="page-customer-behavior">
+      <div class="page-header">
+        <h2>Customer Behavior</h2>
+        <p>Search customer payment records and run queries</p>
+      </div>
+      <div style="max-width:1100px;">
+
+        <!-- Active Databases -->
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; color:var(--ink-light);">Active Databases:</span>
+          <div id="ci-databases" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span style="color:#999; font-size:12px;">Loading...</span>
+          </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title"><div class="icon" style="background:#eef2ff;"><i class="fa-solid fa-magnifying-glass" style="color:var(--blue);"></i></div> Search Records</div>
+          <div style="display:grid; grid-template-columns:1fr 160px auto; gap:14px; align-items:end;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Search Term</label>
+              <input type="text" id="ci-search-input" placeholder="Enter PAN, Name, or Mobile..." />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Search By</label>
+              <select id="ci-search-type">
+                <option value="pan">PAN Number</option>
+                <option value="name">Customer Name</option>
+                <option value="mobile">Mobile Number</option>
+              </select>
+            </div>
+            <button class="btn btn-blue" style="height:42px; width:120px; margin-top:0;" onclick="ciSearch()">
+              <i class="fa-solid fa-magnifying-glass btn-icon"></i> Search
+            </button>
+          </div>
+          <div id="behavior-score-result" style="margin-top:16px;"></div>
+          <div id="ci-search-result" style="margin-top:16px;"></div>
+        </div>
+
+
+      </div>
+    </div>
+
+    <!-- ═══════════ PAGE: Domain Verification ═══════════ -->
+    <div class="page" id="page-domain-verify">
+      <div class="page-header"><h2>Domain Verification</h2><p>Check if a work email genuinely belongs to the company — an employer-authenticity signal</p></div>
+      <div class="card" style="max-width:760px;">
+        <div class="card-title"><div class="icon"><i class="fa-solid fa-globe"></i></div> Verify Work Email</div>
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:1; min-width:260px;">
+            <label class="fl" style="display:block; margin-bottom:7px;">Company Domain <small style="color:#94a3b8; font-weight:400;">(recommended)</small></label>
+            <input type="text" id="dv-company" class="fi" placeholder="e.g. infosys.com" autocomplete="off" style="width:100%;" />
+          </div>
+          <div style="flex:1; min-width:260px;">
+            <label class="fl" style="display:block; margin-bottom:7px;">Work Email <span style="color:#dc2626;">*</span></label>
+            <input type="email" id="dv-email" class="fi" placeholder="e.g. rahul@infosys.com" autocomplete="off" style="width:100%;" />
+          </div>
+        </div>
+        <button class="btn btn-blue" id="dv-verify-btn" onclick="verifyDomain()" style="width:100%; margin-top:18px;">
+          <i class="fa-solid fa-magnifying-glass btn-icon"></i> Verify
+        </button>
+      </div>
+      <div id="dv-result" style="margin-top:16px; display:none;"></div>
+    </div>
+
+    <!-- ═══════════ PAGE: Payslip Check ═══════════ -->
+    <div class="page" id="page-payslip-check">
+      <div class="page-header"><h2>Payslip Check</h2><p>Upload a salary slip PDF — checks the file for edits and the salary figures, and says whether it looks genuine</p></div>
+      <div class="card" style="max-width:760px;">
+        <div class="card-title"><div class="icon"><i class="fa-solid fa-file-invoice"></i></div> Check Payslip</div>
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:2; min-width:260px;">
+            <label class="fl" style="display:block; margin-bottom:7px;">Payslip PDF <span style="color:#dc2626;">*</span> <small style="color:#94a3b8; font-weight:400;">(one or several months)</small></label>
+            <input type="file" id="ps-file" class="fi" accept=".pdf,application/pdf" style="width:100%;" />
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <label class="fl" style="display:block; margin-bottom:7px;">PDF Password <small style="color:#94a3b8; font-weight:400;">(if protected)</small></label>
+            <input type="password" id="ps-password" class="fi" autocomplete="off" style="width:100%;" />
+          </div>
+        </div>
+        <button class="btn btn-blue" id="ps-check-btn" onclick="checkPayslip()" style="width:100%; margin-top:18px;">
+          <i class="fa-solid fa-magnifying-glass btn-icon"></i> Check Payslip
+        </button>
+      </div>
+      <div id="ps-result" style="margin-top:16px; display:none; max-width:760px;"></div>
+    </div>
+
+    <!-- ═══════════ PAGE: BSA (Bank Statement Analyser) ═══════════ -->
+    <div class="page" id="page-bsa">
+      <div class="page-header"><h2>Bank Statement Analyser</h2><p>Upload a bank statement PDF — get the full analysis as an Excel file</p></div>
+      <div style="max-width:760px;">
+          <div class="card">
+            <div class="card-title"><div class="icon"><i class="fa-solid fa-file-pdf"></i></div> Analyse Statement</div>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+              <div style="flex:2; min-width:240px;">
+                <label class="fl" style="display:block; margin-bottom:7px;">Bank Statement PDF <span style="color:#dc2626;">*</span> <small style="color:#94a3b8; font-weight:400;">(bank-downloaded, max 10 MB — no scans or AA PDFs)</small></label>
+                <input type="file" id="bsa-file" class="fi" accept=".pdf,application/pdf" style="width:100%;" />
+              </div>
+              <div style="flex:1; min-width:200px;">
+                <label class="fl" style="display:block; margin-bottom:7px;">PDF Password <small style="color:#94a3b8; font-weight:400;">(if protected)</small></label>
+                <input type="password" id="bsa-password" class="fi" autocomplete="off" style="width:100%;" />
+              </div>
+            </div>
+            <button class="btn btn-blue" id="bsa-btn" onclick="runBsa()" style="width:100%; margin-top:18px;">
+              <i class="fa-solid fa-magnifying-glass-chart btn-icon"></i> Analyse Statement
+            </button>
+          </div>
+          <div id="bsa-result" style="margin-top:16px; display:none;"></div>
+          <div class="card" style="margin-top:16px;">
+            <div class="card-title"><div class="icon"><i class="fa-solid fa-building-columns"></i></div> Supported Banks</div>
+            <div id="bsa-banks" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PAGE: Not Eligible Professions ═══════════ -->
+    <div class="page" id="page-ineligible">
+      <div class="page-header">
+        <h2>Restricted Professions</h2>
+        <p>Internal credit policy — applications matching any profile below must be declined at source</p>
+      </div>
+
+      <div class="card restricted-card">
+        <div class="restricted-header">
+          <div class="card-title" style="margin:0;border:none;padding:0;">
+            <div class="icon"><i class="fa-solid fa-shield-halved"></i></div>
+            Restricted Profile List
+          </div>
+          <div class="restricted-meta">
+            <span class="restricted-pill"><span class="pulse-dot"></span> Active policy</span>
+            <span class="restricted-count">10 profiles</span>
+          </div>
+        </div>
+
+        <div class="profile-group">
+          <div class="profile-group-title">Medical &amp; Legal</div>
+          <div class="profile-rows">
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-user-doctor"></i>
+              <span class="profile-name">Doctor <small class="profile-qualifier">(own clinic)</small></span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-scale-balanced"></i>
+              <span class="profile-name">Lawyer</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-group">
+          <div class="profile-group-title">High-Risk Employment</div>
+          <div class="profile-rows">
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-shield-halved"></i>
+              <span class="profile-name">Defence Personnel</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-user-shield"></i>
+              <span class="profile-name">Police Personnel</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-plane"></i>
+              <span class="profile-name">Pilot</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-group">
+          <div class="profile-group-title">Variable / Unverified Income</div>
+          <div class="profile-rows">
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-briefcase"></i>
+              <span class="profile-name">Self Employed</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-laptop-code"></i>
+              <span class="profile-name">Freelancer</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-house-chimney"></i>
+              <span class="profile-name">Real Estate Professional</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-group">
+          <div class="profile-group-title">Industry Conflict</div>
+          <div class="profile-rows">
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-building-columns"></i>
+              <span class="profile-name">Credit Manager (NBFC)</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+            <div class="profile-row">
+              <i class="profile-icon fa-solid fa-phone-volume"></i>
+              <span class="profile-name">Recovery &amp; Collection</span>
+              <span class="profile-status"><span class="status-dot"></span>Restricted</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ineligible-note">
+          <i class="fa-solid fa-circle-info"></i>
+          <div>
+            <strong>Decline at source.</strong> Do not proceed with KYC, bureau pull, or sanction calculation if the customer's profession matches any of the above. Escalate to credit policy team for any borderline cases.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ PAGE: Serviceable Map ═══════════ -->
+    <div class="page" id="page-map">
+      <div class="page-header">
+        <h2>Serviceable Map</h2>
+        <p>Locations where loans are currently disbursed — search any pincode to check coverage</p>
+      </div>
+
+      <div class="card map-card">
+        <div class="map-toolbar">
+          <div class="map-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="map-search-input" placeholder="Enter pincode (e.g. 641001)" maxlength="6" inputmode="numeric" autocomplete="off"/>
+            <button class="map-search-btn" onclick="checkPincode()"><i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+          <div id="map-search-result" class="map-search-result"></div>
+        </div>
+
+        <div id="map-canvas"></div>
+
+        <div class="map-legend">
+          <div class="legend-item"><span class="legend-swatch swatch-region"></span>Serviceable city</div>
+          <div class="legend-item"><span class="legend-swatch swatch-pincode"></span>Specific pincode</div>
+          <div class="legend-item"><span class="legend-swatch swatch-grey"></span>Not serviced</div>
+          <div class="legend-stats" id="map-legend-stats"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Auth + Panda ──
+let currentUser = null;
+let pandaMode = 'idle'; // idle | watching | covered
+
+// ── Panda helpers ──
+const $ = id => document.getElementById(id);
+
+function setPupils(lx, ly, rx, ry) {
+  $('pupilL').setAttribute('cx', lx); $('pupilL').setAttribute('cy', ly);
+  $('pupilR').setAttribute('cx', rx); $('pupilR').setAttribute('cy', ry);
+}
+
+function pandaLookAt(mx, my) {
+  if (pandaMode === 'covered') return;
+  const svg = $('pandaSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  // Center of the panda face in screen pixels
+  const faceCX = rect.left + rect.width * 0.5;
+  const faceCY = rect.top + rect.height * 0.48;
+  // Vector from face center to mouse
+  const dx = mx - faceCX;
+  const dy = my - faceCY;
+  const angle = Math.atan2(dy, dx);
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  // Map distance to pupil shift: quick ramp then cap at 8
+  const maxShift = 8;
+  const shift = maxShift * Math.min(dist / 200, 1);
+  const px = Math.cos(angle) * shift;
+  const py = Math.sin(angle) * shift * 0.6;
+  setPupils(118 + px, 136 + py, 202 + px, 136 + py);
+}
+
+// Follow mouse everywhere
+document.addEventListener('mousemove', function(e) {
+  if (pandaMode !== 'covered') pandaLookAt(e.clientX, e.clientY);
+});
+document.addEventListener('touchmove', function(e) {
+  if (pandaMode !== 'covered' && e.touches[0]) pandaLookAt(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+function pandaCover() {
+  pandaMode = 'covered';
+  $('pandaEyesOpen').style.display = 'none';
+  $('pandaEyesClosed').style.display = 'block';
+  $('pandaHands').style.transition = 'transform 0.45s cubic-bezier(0.34,1.56,0.64,1)';
+  $('pandaHands').style.transform = 'translateY(-108px)';
+  $('pandaMouth').setAttribute('d', 'M152,182 Q160,188 168,182'); // small mouth
+  $('blushL').setAttribute('opacity', '0.5');
+  $('blushR').setAttribute('opacity', '0.5');
+}
+
+function pandaUncover() {
+  pandaMode = 'idle';
+  $('pandaEyesOpen').style.display = 'block';
+  $('pandaEyesClosed').style.display = 'none';
+  $('pandaBlink').style.display = 'none';
+  $('pandaHands').style.transition = 'transform 0.5s cubic-bezier(0.22,1,0.36,1)';
+  $('pandaHands').style.transform = 'translateY(0px)';
+  $('pandaMouth').setAttribute('d', 'M145,180 Q160,194 175,180');
+  $('blushL').setAttribute('opacity', '0.25');
+  $('blushR').setAttribute('opacity', '0.25');
+}
+
+function pandaPeek() {
+  // Paws come up partially, one eye peeks
+  $('pandaHands').style.transform = 'translateY(-90px)';
+  $('pandaEyesClosed').style.display = 'none';
+  $('pandaEyesOpen').style.display = 'block';
+}
+
+function pandaHappy() {
+  $('pandaEyesOpen').style.display = 'none';
+  $('pandaEyesClosed').style.display = 'block';
+  $('pandaMouth').setAttribute('d', 'M138,178 Q160,202 182,178'); // big smile
+  $('blushL').setAttribute('opacity', '0.6');
+  $('blushR').setAttribute('opacity', '0.6');
+}
+
+function pandaSad() {
+  $('pandaMouth').setAttribute('d', 'M148,190 Q160,180 172,190'); // frown
+  // Eyebrows down — shift pupils down
+  setPupils(118, 140, 202, 140);
+}
+
+function pandaReset() {
+  pandaMode = 'idle';
+  $('pandaEyesOpen').style.display = 'block';
+  $('pandaEyesClosed').style.display = 'none';
+  $('pandaBlink').style.display = 'none';
+  $('pandaHands').style.transform = 'translateY(0)';
+  $('pandaMouth').setAttribute('d', 'M145,180 Q160,194 175,180');
+  $('blushL').setAttribute('opacity', '0.25');
+  $('blushR').setAttribute('opacity', '0.25');
+  setPupils(118, 136, 202, 136);
+  $('pupilL').setAttribute('r', '9');
+  $('pupilR').setAttribute('r', '9');
+}
+
+// Random blink every 3-6s
+let blinkTimer;
+function startBlinking() {
+  clearInterval(blinkTimer);
+  blinkTimer = setInterval(() => {
+    if (pandaMode !== 'idle') return;
+    $('pandaEyesOpen').style.display = 'none';
+    $('pandaBlink').style.display = 'block';
+    setTimeout(() => {
+      if (pandaMode === 'idle') {
+        $('pandaBlink').style.display = 'none';
+        $('pandaEyesOpen').style.display = 'block';
+      }
+    }, 150);
+  }, 3000 + Math.random() * 3000);
+}
+
+// ── Field focus/blur ──
+function onLoginFieldFocus(field) {
+  $(field === 'username' ? 'usernameField' : 'passwordField').classList.add('focused');
+  if (field === 'password') {
+    pandaCover();
+  } else {
+    if (pandaMode === 'covered') pandaUncover();
+  }
+}
+function onLoginFieldBlur(field) {
+  $(field === 'username' ? 'usernameField' : 'passwordField').classList.remove('focused');
+  if (field === 'password') pandaUncover();
+}
+
+function togglePasswordVisibility() {
+  const inp = $('loginPassword');
+  const icon = $('togglePwdIcon');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'fa-solid fa-eye-slash';
+    pandaPeek();
+  } else {
+    inp.type = 'password';
+    icon.className = 'fa-solid fa-eye';
+    if (document.activeElement === inp) pandaCover();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  startBlinking();
+});
+
+// ── Auth logic ──
+async function checkAuth() {
+  const token = sessionStorage.getItem('jwt');
+  if (!token) { showLogin(); return; }
+  try {
+    const res = await fetch('/api/auth/verify', {
+      method: 'POST', headers: { 'Authorization': 'Bearer ' + token }
+    });
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    currentUser = { username: data.username, role: data.role };
+    showApp();
+  } catch {
+    sessionStorage.removeItem('jwt');
+    showLogin();
+  }
+}
+
+function showLogin() {
+  $('loginOverlay').classList.remove('hidden');
+  $('app-container').classList.remove('visible');
+  pandaReset();
+  startBlinking();
+}
+
+function showApp() {
+  pandaHappy();
+  setTimeout(() => {
+    $('loginOverlay').classList.add('hidden');
+    $('app-container').classList.add('visible');
+    $('loggedInUser').textContent = currentUser.username;
+    pandaReset();
+  }, 600);
+}
+
+async function handleLogin() {
+  const username = $('loginUsername').value.trim();
+  const password = $('loginPassword').value;
+  const btn = $('loginBtn');
+  const errBox = $('loginError');
+  const errMsg = $('loginErrorMsg');
+
+  if (!username || !password) {
+    errMsg.textContent = 'Please enter username and password';
+    errBox.classList.add('visible');
+    pandaUncover(); pandaSad();
+    setTimeout(pandaReset, 1500);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spin"></div> Signing in...';
+  errBox.classList.remove('visible');
+  if (pandaMode === 'covered') pandaUncover();
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errMsg.textContent = data.error || 'Login failed';
+      errBox.classList.add('visible');
+      pandaSad();
+      setTimeout(pandaReset, 2000);
+      return;
+    }
+    sessionStorage.setItem('jwt', data.token);
+    currentUser = { username: data.username, role: data.role };
+    showApp();
+  } catch (e) {
+    errMsg.textContent = 'Network error. Please try again.';
+    errBox.classList.add('visible');
+    pandaSad();
+    setTimeout(pandaReset, 2000);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
+  }
+}
+
+function handleLogout() {
+  sessionStorage.removeItem('jwt');
+  currentUser = null;
+  $('loginUsername').value = '';
+  $('loginPassword').value = '';
+  $('loginError').classList.remove('visible');
+  // Re-trigger entrance animation
+  const w = $('loginWrapper');
+  w.style.animation = 'none'; w.offsetHeight; w.style.animation = '';
+  showLogin();
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !$('loginOverlay').classList.contains('hidden')) handleLogin();
+});
+
+checkAuth();
+
+// Helper: get auth headers for API calls
+function authHeaders(extra = {}) {
+  const token = sessionStorage.getItem('jwt');
+  const headers = { ...extra };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  return headers;
+}
+
+// Global 401 guard: expired/missing session on any API call forces re-login
+const _origFetch = window.fetch.bind(window);
+window.fetch = async function(url, opts) {
+  const res = await _origFetch(url, opts);
+  const path = typeof url === 'string' ? url : (url && url.url) || '';
+  if (res.status === 401 && (path.startsWith('/api/') || path === '/calculate') && !path.startsWith('/api/auth/')) {
+    sessionStorage.removeItem('jwt');
+    currentUser = null;
+    showLogin();
+    $('loginErrorMsg').textContent = 'Session expired. Please sign in again.';
+    $('loginError').classList.add('visible');
+  }
+  return res;
+};
+
+// Sliding session: while the CM is clicking/typing, swap the login token for a fresh
+// 12h one once it is 30 min old. An active CM is never logged out; 12h idle still is.
+const TOKEN_REFRESH_AFTER_MS = 30 * 60 * 1000;
+let _tokenRefreshing = false, _lastTokenCheck = 0;
+function tokenIssuedAtMs(token) {
+  try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat * 1000; }
+  catch (e) { return 0; }
+}
+async function maybeRefreshToken() {
+  const now = Date.now();
+  if (_tokenRefreshing || now - _lastTokenCheck < 60 * 1000) return;  // check at most once a minute
+  _lastTokenCheck = now;
+  const token = sessionStorage.getItem('jwt');
+  if (!token || now - tokenIssuedAtMs(token) < TOKEN_REFRESH_AFTER_MS) return;
+  _tokenRefreshing = true;
+  try {
+    const res = await _origFetch('/api/auth/refresh', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token) sessionStorage.setItem('jwt', data.token);
+    } else if (res.status === 401) {  // token already expired, or member removed
+      sessionStorage.removeItem('jwt');
+      currentUser = null;
+      showLogin();
+      $('loginErrorMsg').textContent = 'Session expired. Please sign in again.';
+      $('loginError').classList.add('visible');
+    }
+  } catch (e) { /* network blip: try again on the next click */ }
+  finally { _tokenRefreshing = false; }
+}
+['click', 'keydown'].forEach(function(ev) { document.addEventListener(ev, maybeRefreshToken, { passive: true }); });
+
+// ── Globals ──
+const fmt = n => '\u20B9' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function formatIndianComma(el) {
+  const pos = el.selectionStart;
+  const oldLen = el.value.length;
+  const raw = el.value.replace(/[^0-9]/g, '');
+  if (!raw) { el.value = ''; return; }
+  el.value = Number(raw).toLocaleString('en-IN');
+  const newLen = el.value.length;
+  const newPos = Math.max(0, pos + (newLen - oldLen));
+  el.setSelectionRange(newPos, newPos);
+}
+
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+
+// ── Navigation ──
+function showPage(pageId, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  if (pageId === 'customer-behavior') initCustomerBehavior();
+  if (pageId === 'map') initServiceableMap();
+  if (pageId === 'bsa') initBsa();
+}
+
+// ── Sanitization helper (prevent XSS in innerHTML) ──
+function esc(str) {
+  if (str == null) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+function setLoading(btn, loading) {
+  if (loading) {
+    btn._origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Loading...';
+  } else {
+    btn.innerHTML = btn._origHtml;
+    btn.disabled = false;
+  }
+}
+
+// ══════════════════════════════════════════
+// LOAN CALCULATOR (unchanged)
+// ══════════════════════════════════════════
+
+function updateFeeFromSlider() {
+  const loan = parseFloat(document.getElementById('loanAmount').value) || 0;
+  const pct = parseFloat(document.getElementById('feeSlider').value);
+  const fee = loan > 0 ? (loan * pct / 100) : 0;
+  document.getElementById('processingFee').value = fee.toFixed(2);
+  document.getElementById('feePercLabel').textContent = pct;
+  document.getElementById('feeAmtLabel').textContent = loan > 0 ? new Intl.NumberFormat('en-IN').format(Math.round(fee)) : '0';
+}
+document.getElementById('loanAmount').addEventListener('input', updateFeeFromSlider);
+document.getElementById('feeSlider').addEventListener('input', updateFeeFromSlider);
+document.getElementById('startDate').addEventListener('change', updateDays);
+document.getElementById('endDate').addEventListener('change', updateDays);
+
+function updateDays() {
+  const s = document.getElementById('startDate').value, e = document.getElementById('endDate').value;
+  const badge = document.getElementById('daysBadge');
+  if (s && e) {
+    const days = Math.round((new Date(e) - new Date(s)) / 86400000);
+    badge.textContent = days > 0 ? days + ' days' : 'End date must be after start date';
+    badge.style.color = days > 0 ? '' : '#c84b2f';
+    badge.style.display = 'inline-block';
+  }
+}
+
+async function calculate() {
+  const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+  const startDate = document.getElementById('startDate').value;
+  const endDate = document.getElementById('endDate').value;
+  let interestRate = parseFloat(document.getElementById('interestRate').value);
+  const processingFee = parseFloat(document.getElementById('processingFee').value);
+  if (!loanAmount || !startDate || !endDate || !interestRate || isNaN(processingFee)) { alert('Please fill in all fields.'); return; }
+  if (interestRate < 0.5) { interestRate = 0.5; document.getElementById('interestRate').value = '0.5'; }
+  if (interestRate > 1) { interestRate = 1; document.getElementById('interestRate').value = '1'; }
+
+  const btn = document.querySelector('#page-loan-calculator .btn');
+  setLoading(btn, true);
+  document.getElementById('placeholder').style.display = 'none';
+  const rows = document.getElementById('resultRows');
+  rows.classList.add('visible');
+  document.querySelectorAll('.result-row .value').forEach(el => el.innerHTML = '<span class="skeleton"></span>');
+  document.querySelectorAll('.result-row').forEach(r => r.classList.remove('row-visible'));
+
+  try {
+    const res = await fetch('/calculate', { method:'POST', headers:authHeaders({'Content-Type':'application/json'}), body:JSON.stringify({ loan_amount:loanAmount, start_date:startDate, end_date:endDate, interest_rate:interestRate, processing_fee:processingFee }) });
+    if (!res.ok) { const err = await res.json(); alert('Error: ' + (err.detail || 'Something went wrong')); return; }
+    const d = await res.json();
+    document.getElementById('r-loan').textContent = fmt(d.loan_amount);
+    document.getElementById('r-disbursed').textContent = fmt(d.disbursed_amount);
+    document.getElementById('r-disbursed2').textContent = fmt(d.disbursed_amount);
+    document.getElementById('r-days').textContent = d.days + ' days';
+    document.getElementById('r-days2').textContent = d.days;
+    document.getElementById('r-rate').textContent = d.interest_rate + '% p.d.';
+    document.getElementById('r-interest').textContent = fmt(d.interest_amount);
+    document.getElementById('r-pfee').textContent = fmt(d.processing_fee);
+    document.getElementById('r-gst').textContent = fmt(d.gst_on_processing_fee);
+    document.getElementById('r-totalfees').textContent = fmt(d.total_fees);
+    document.getElementById('r-total').textContent = fmt(d.total_repayment);
+    document.querySelectorAll('.result-row').forEach((row, i) => { setTimeout(() => row.classList.add('row-visible'), i * 60); });
+    document.getElementById('totalBanner').classList.add('visible', 'animate');
+  } catch (err) {
+    alert('Could not connect to server.');
+  } finally { setLoading(btn, false); }
+}
+
+// ══════════════════════════════════════════
+// CREDIT ANALYSER
+// ══════════════════════════════════════════
+
+async function analyzeCredit() {
+  const income = parseInt(document.getElementById('ca-income').value.replace(/,/g, ''));
+  const obligations = parseInt(document.getElementById('ca-obligations').value.replace(/,/g, ''));
+  const cibil = parseInt(document.getElementById('ca-cibil').value);
+  const overdue = parseInt(document.getElementById('ca-overdue').value);
+  const emiLoan = parseInt(document.getElementById('ca-emi').value);
+  const payday = parseInt(document.getElementById('ca-payday').value);
+  const residence = document.getElementById('ca-residence').value;
+  const enach = parseInt(document.getElementById('ca-enach').value);
+
+  if (isNaN(income) || isNaN(obligations) || isNaN(cibil) || isNaN(overdue) || isNaN(emiLoan) || isNaN(payday) || isNaN(enach)) {
+    alert('Please fill in all fields.'); return;
+  }
+
+  const btn = document.querySelector('#page-credit-analyser .btn');
+  setLoading(btn, true);
+  document.getElementById('ca-placeholder').style.display = 'none';
+  const results = document.getElementById('ca-results');
+  results.style.display = 'block';
+  results.classList.add('visible');
+  results.querySelectorAll('.stat-value').forEach(el => el.textContent = '--');
+  document.getElementById('ca-banner').classList.remove('visible', 'animate');
+  document.getElementById('ca-banner').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/analyze-credit', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        lead_id: document.getElementById('ca-lead').value.trim(),
+        monthly_income: income,
+        fixed_obligations: obligations,
+        cibil: cibil,
+        cibil_overdue: overdue,
+        emi_loan: emiLoan,
+        payday_running: payday,
+        residence_type: residence,
+        enach_bounce: enach,
+        docs_collected: Object.values(loadDocChecklist()).filter(Boolean).length
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      alert('Error: ' + (err.error || 'Something went wrong'));
+      return;
+    }
+
+    const d = await res.json();
+    window._currentAnalysisId = d.analysis_id || null;
+    const approved = d.approval_status === 'Can be Approved';
+
+    const statusCard = document.getElementById('ca-stat-status');
+    if (approved) {
+      statusCard.style.background = 'linear-gradient(135deg,#f0fdf4,#dcfce7)';
+      statusCard.style.borderColor = '#bbf7d0';
+      statusCard.querySelector('div').style.color = '#166534';
+      document.getElementById('ca-r-status').innerHTML = '<span style="color:#059669;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Approved</span>';
+    } else {
+      statusCard.style.background = 'linear-gradient(135deg,#fef2f2,#fecaca)';
+      statusCard.style.borderColor = '#fca5a5';
+      statusCard.querySelector('div').style.color = '#991b1b';
+      document.getElementById('ca-r-status').innerHTML = '<span style="color:#dc2626;font-weight:700;"><i class="fa-solid fa-circle-xmark"></i> Rejected</span>';
+    }
+    document.getElementById('ca-r-score').textContent = d.customer_worthiness + ' / ' + d.max_score;
+    document.getElementById('ca-r-obligation').textContent = d.obligation_ratio + '%';
+    document.getElementById('ca-r-pct').textContent = d.sanction_percentage.min + '% - ' + d.sanction_percentage.max + '%';
+
+    const banner = document.getElementById('ca-banner');
+    banner.style.display = 'block';
+    const bannerIcon = document.getElementById('ca-banner-icon');
+    const bannerDecision = document.getElementById('ca-banner-decision');
+    const bannerRange = document.getElementById('ca-banner-range');
+
+    bannerIcon.style.color = '#fff';
+    bannerRange.style.color = 'rgba(255,255,255,0.85)';
+
+    if (approved) {
+      bannerIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i> &nbsp;Approved';
+      bannerDecision.textContent = d.sanction_amount_range;
+      bannerRange.textContent = 'Sanction range at ' + d.sanction_percentage.min + '% - ' + d.sanction_percentage.max + '% of post-obligation income';
+      banner.style.background = 'linear-gradient(135deg, #065f46, #059669)';
+    } else {
+      bannerIcon.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> &nbsp;Not Approved';
+      bannerDecision.textContent = 'Score: ' + d.customer_worthiness + '/10';
+      if (d.rejection_reasons && d.rejection_reasons.length) {
+        bannerRange.innerHTML = '<strong>Rejected because:</strong> ' + d.rejection_reasons.join(' &bull; ');
+      } else {
+        bannerRange.textContent = 'Does not meet eligibility criteria';
+      }
+      banner.style.background = 'linear-gradient(135deg, #991b1b, #dc2626)';
+    }
+    setTimeout(() => banner.classList.add('visible', 'animate'), 300);
+
+    // Capture doc checklist state before reset (for PD form)
+    const docItems = ['Aadhaar Card', 'PAN Card', 'Address Proof', 'Bank Statement', 'Salary Slip',
+      'Employee ID / Offer Letter', 'CIBIL', 'Cheque', 'Video KYC', 'E-Sign', 'Mandate',
+      'Alternative Number', 'Reference Number', 'Official Mail ID / Domain Photo'];
+    let docState = {};
+    try { docState = JSON.parse(localStorage.getItem('fintools_doc_checklist')) || {}; } catch {}
+    window._lastDocState = { items: docItems, state: docState };
+
+    // Show document readiness from checklist
+    showDocReadiness();
+
+    // Show PD form button (for both approved and rejected — PD officer needs the form)
+    document.getElementById('pd-form-btn-wrap').style.display = approved ? '' : 'none';
+    // Unlock PD card
+    var pdOverlay = document.getElementById('pd-lock-overlay');
+    if (pdOverlay) pdOverlay.style.display = 'none';
+    // Store last analysis data for PD form
+    window._lastCreditResult = d;
+    window._lastCreditInput = { income, obligations, cibil, residence: document.getElementById('ca-residence').value };
+    // Auto-fill sanction amount (editable by credit manager)
+    if (approved) {
+      document.getElementById('pd-sanction').value = d.sanction_amount_range || '';
+      calcAdminFee();
+    }
+    // Hide PD form if re-analyzing
+    document.getElementById('pd-form-card').style.display = 'none';
+
+    // Reset document checklist after result is shown
+    saveDocChecklist({});
+    renderDocChecklist();
+
+  } catch (err) {
+    alert('Could not connect to server. Make sure the credit analyser API is running.');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+function showDocReadiness() {
+  const checkKey = 'fintools_doc_checklist';
+  const items = [
+    'Aadhaar Card', 'PAN Card', 'Address Proof', 'Bank Statement', 'Salary Slip',
+    'Employee ID / Offer Letter', 'CIBIL', 'Cheque', 'Video KYC', 'E-Sign', 'Mandate',
+    'Alternative Number', 'Reference Number', 'Official Mail ID / Domain Photo'
+  ];
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(checkKey)) || {}; } catch {}
+
+  const collected = items.filter(i => state[i]);
+  const pending = items.filter(i => !state[i]);
+  const total = items.length;
+  const pct = Math.round(collected.length / total * 100);
+
+  const container = document.getElementById('ca-doc-readiness');
+  container.style.display = '';
+
+  const scoreEl = document.getElementById('ca-doc-score');
+  const barEl = document.getElementById('ca-doc-bar');
+  const listEl = document.getElementById('ca-doc-list');
+
+  const color = pct >= 80 ? '#059669' : pct >= 50 ? '#d97706' : '#dc2626';
+  scoreEl.textContent = collected.length + '/' + total + ' collected';
+  scoreEl.style.color = color;
+  barEl.style.width = pct + '%';
+  barEl.style.background = color;
+
+  let html = '';
+  collected.forEach(i => {
+    html += '<div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;font-size:11px;font-weight:600;background:#f0fdf4;color:#059669;border:1px solid #bbf7d0;"><i class="fa-solid fa-circle-check" style="font-size:10px;"></i> ' + i + '</div>';
+  });
+  pending.forEach(i => {
+    html += '<div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;font-size:11px;font-weight:600;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;"><i class="fa-regular fa-circle" style="font-size:10px;"></i> ' + i + '</div>';
+  });
+  listEl.innerHTML = html;
+}
+
+function calcRepayDays() {
+  const repayDate = document.getElementById('pd-repaydate').value;
+  if (!repayDate) { document.getElementById('pd-days').value = ''; return; }
+  const today = new Date(); today.setHours(0,0,0,0);
+  const repay = new Date(repayDate); repay.setHours(0,0,0,0);
+  const diff = Math.round((repay - today) / (1000 * 60 * 60 * 24));
+  document.getElementById('pd-days').value = diff > 0 ? diff + ' Days' : '0 Days';
+}
+
+function calcAdminFee() {
+  const val = document.getElementById('pd-sanction').value;
+  // Extract first number from range like "₹13,416 - ₹14,216"
+  const match = val.match(/[\d,]+/);
+  if (!match) return;
+  const amt = parseInt(match[0].replace(/,/g, ''));
+  if (!isNaN(amt) && amt > 0) {
+    const fee = Math.round(amt * 0.10);
+    const el = document.getElementById('pd-adminfee');
+    el.value = fee.toLocaleString('en-IN');
+  }
+}
+
+// ══════════════════════════════════════════
+// PD VERIFICATION FORM
+// ══════════════════════════════════════════
+
+function formatDateDMY(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  if (isNaN(d)) return dateStr;
+  return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+}
+
+function generatePDForm() {
+  const cr = window._lastCreditResult;
+  const ci = window._lastCreditInput;
+  if (!cr || !ci) { alert('Please run credit analysis first.'); return; }
+
+  const name = document.getElementById('pd-name').value.trim() || '-';
+  const location = document.getElementById('pd-location').value.trim() || '-';
+  const caseType = document.getElementById('pd-casetype').value;
+  const contact = document.getElementById('pd-contact').value.trim() || '-';
+  const address1 = document.getElementById('pd-address1').value.trim() || '-';
+  const address2 = document.getElementById('pd-address2').value.trim() || '';
+  const bankName = document.getElementById('pd-bankname').value.trim() || '-';
+  const roi = document.getElementById('pd-roi').value || '1';
+  const adminFee = document.getElementById('pd-adminfee').value.trim() || '-';
+  const days = document.getElementById('pd-days').value || '-';
+  const repayDate = formatDateDMY(document.getElementById('pd-repaydate').value);
+  const pdLocation = new Date().toLocaleString('en-IN', { day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+  const verification = document.getElementById('pd-verification').value;
+  const residence = ci.residence === 'company provided' ? 'Company Provided' : ci.residence === 'own house' ? 'Own House' : 'Rented';
+
+  // Save PD details to DB (fire-and-forget)
+  if (window._currentAnalysisId) {
+    fetch('/api/update-pd-details', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        analysis_id: window._currentAnalysisId,
+        customer_name: name, location: location, case_type: caseType,
+        contact_number: contact, home_address: address1, office_address: address2,
+        salary_bank: bankName, sanction_amount: document.getElementById('pd-sanction').value.replace(/,/g, ''),
+        roi: roi, admin_fee: adminFee.replace(/,/g, ''),
+        repayment_date: document.getElementById('pd-repaydate').value || null,
+        num_days: days, pd_location_time: pdLocation,
+        verification_type: verification, remarks: document.getElementById('pd-remarks').value.trim()
+      })
+    }).catch(err => console.warn('PD save failed:', err));
+  }
+
+  // Format salary in Indian comma style
+  const salary = ci.income ? ci.income.toLocaleString('en-IN') : '-';
+  // Use editable sanction amount (credit manager can override)
+  const sanctionText = document.getElementById('pd-sanction').value.trim() || cr.sanction_amount_range || '-';
+
+  const rows = [
+    ['Customer Name', name.toUpperCase()],
+    ['Case Type', caseType],
+    ['CIBIL Score', ci.cibil],
+    ['Monthly Salary', '₹' + salary],
+    ['ROI', roi + '% / day'],
+    ['Sanction Amount', sanctionText],
+    ['Admin Fee', '₹' + adminFee],
+    ['Contact Number', contact],
+    ['Home Address', address1 !== '-' ? '<a href="https://www.google.com/maps/search/' + encodeURIComponent(address1) + '" target="_blank" style="color:#2563eb;text-decoration:underline;">' + address1 + '</a>' : '-'],
+    ['Office Address', address2 ? '<a href="https://www.google.com/maps/search/' + encodeURIComponent(address2) + '" target="_blank" style="color:#2563eb;text-decoration:underline;">' + address2 + '</a>' : '-'],
+    ['Bank Account', bankName],
+  ];
+
+  const highlightRows = [
+    ['Verification Type', verification],
+  ];
+
+  const bottomRows = [
+    ['Repayment Date', repayDate],
+    ['Number of Days', days.replace(/ Days/i, '')],
+    ['Residence Type', residence],
+  ];
+
+  let html = '<div id="pd-form-print">';
+  html += '<table style="width:100%;border-collapse:collapse;font-size:13px;font-family:\'DM Sans\',sans-serif;">';
+  // Header
+  html += '<tr><td colspan="2" style="text-align:center;padding:10px 14px;background:#2563eb;color:#fff;font-weight:700;font-size:14px;border:1px solid #1e40af;">Location: &nbsp;' + location + '</td></tr>';
+  // Regular rows
+  rows.forEach(function(r) {
+    html += '<tr><td style="padding:8px 14px;border:1px solid #cbd5e1;font-weight:600;color:#334155;background:#f8fafc;width:40%;">' + r[0] + '</td>';
+    html += '<td style="padding:8px 14px;border:1px solid #cbd5e1;color:#1e293b;font-weight:700;">' + r[1] + '</td></tr>';
+  });
+  // Highlighted rows (yellow)
+  highlightRows.forEach(function(r) {
+    html += '<tr><td style="padding:8px 14px;border:1px solid #cbd5e1;font-weight:600;color:#92400e;background:#fef3c7;">' + r[0] + '</td>';
+    html += '<td style="padding:8px 14px;border:1px solid #cbd5e1;color:#92400e;font-weight:700;background:#fef3c7;">' + r[1] + '</td></tr>';
+  });
+  // Bottom rows
+  bottomRows.forEach(function(r) {
+    html += '<tr><td style="padding:8px 14px;border:1px solid #cbd5e1;font-weight:600;color:#334155;background:#f8fafc;width:40%;">' + r[0] + '</td>';
+    html += '<td style="padding:8px 14px;border:1px solid #cbd5e1;color:#1e293b;font-weight:700;">' + r[1] + '</td></tr>';
+  });
+  // Document collected / to be collected
+  var ds = window._lastDocState;
+  if (ds && ds.items) {
+    var collected = ds.items.filter(function(i) { return ds.state[i]; });
+    var pending = ds.items.filter(function(i) { return !ds.state[i]; });
+    html += '<tr><td style="padding:8px 14px;border:1px solid #cbd5e1;font-weight:600;color:#065f46;background:#ecfdf5;width:40%;">Documents Collected</td>';
+    html += '<td style="padding:8px 14px;border:1px solid #cbd5e1;color:#065f46;background:#ecfdf5;font-weight:600;">' + (collected.length ? collected.join(', ') : 'None') + '</td></tr>';
+    html += '<tr><td style="padding:8px 14px;border:1px solid #cbd5e1;font-weight:600;color:#991b1b;background:#fef2f2;width:40%;">Documents In Process</td>';
+    html += '<td contenteditable="true" style="padding:8px 14px;border:1px solid #cbd5e1;color:#991b1b;background:#fef2f2;font-weight:600;outline:none;cursor:text;">' + (pending.length ? pending.join(', ') : 'All Collected') + '</td></tr>';
+  }
+  var remarks = document.getElementById('pd-remarks').value.trim() || '-';
+  html += '<tr><td style="padding:10px 14px;border:2px solid #1e40af;font-weight:700;color:#1e3a5f;background:#dbeafe;width:40%;vertical-align:top;font-size:14px;">Remarks</td>';
+  html += '<td contenteditable="true" style="padding:10px 14px;border:2px solid #1e40af;color:#1e3a5f;background:#eff6ff;font-weight:700;font-size:14px;min-height:60px;outline:none;cursor:text;">' + remarks.replace(/\n/g, '<br>') + '</td></tr>';
+  html += '</table></div>';
+
+  document.getElementById('pd-form-content').innerHTML = html;
+  document.getElementById('pd-form-card').style.display = '';
+  document.getElementById('pd-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getPDFormData() {
+  const cr = window._lastCreditResult;
+  const ci = window._lastCreditInput;
+  if (!cr || !ci) return null;
+
+  const name = document.getElementById('pd-name').value.trim() || '-';
+  const location = document.getElementById('pd-location').value.trim() || '-';
+  const caseType = document.getElementById('pd-casetype').value;
+  const contact = document.getElementById('pd-contact').value.trim() || '-';
+  const address1 = document.getElementById('pd-address1').value.trim() || '-';
+  const address2 = document.getElementById('pd-address2').value.trim() || '';
+  const bankName = document.getElementById('pd-bankname').value.trim() || '-';
+  const roi = document.getElementById('pd-roi').value || '1';
+  const adminFee = document.getElementById('pd-adminfee').value.trim() || '-';
+  const days = document.getElementById('pd-days').value || '-';
+  const repayDate = formatDateDMY(document.getElementById('pd-repaydate').value);
+  const pdLocation = new Date().toLocaleString('en-IN', { day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+  const verification = document.getElementById('pd-verification').value;
+  const residence = ci.residence === 'company provided' ? 'Company Provided' : ci.residence === 'own house' ? 'Own House' : 'Rented';
+  const salary = ci.income ? ci.income.toLocaleString('en-IN') : '-';
+  const sanctionText = document.getElementById('pd-sanction').value.trim() || cr.sanction_amount_range || '-';
+  const remarks = document.getElementById('pd-remarks').value.trim() || '-';
+
+  var ds = window._lastDocState;
+  var collected = [], pending = [];
+  if (ds && ds.items) {
+    collected = ds.items.filter(function(i) { return ds.state[i]; });
+    pending = ds.items.filter(function(i) { return !ds.state[i]; });
+  }
+
+  return {
+    name: name, location: location, caseType: caseType, contact: contact,
+    address1: address1, address2: address2, bankName: bankName, roi: roi,
+    adminFee: adminFee, days: days, repayDate: repayDate, pdLocation: pdLocation,
+    verification: verification, residence: residence, salary: salary,
+    sanctionText: sanctionText, remarks: remarks, cibil: ci.cibil,
+    collected: collected, pending: pending
+  };
+}
+
+// Replace ₹ with Rs. for PDF (jsPDF can't render ₹ in default font)
+function pdfSafe(str) { return String(str).replace(/₹/g, 'Rs.'); }
+
+function savePDFormPDF() {
+  var d = getPDFormData();
+  if (!d) { alert('Please run credit analysis first.'); return; }
+
+  var pdf = new jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+  var pageW = pdf.internal.pageSize.getWidth();
+
+  // Logo
+  try {
+    var logo = new Image();
+    logo.src = '/static/Quick Rupee Loan.png';
+    pdf.addImage(logo, 'PNG', 14, 8, 27.5, 12);
+  } catch(e) {}
+
+  // Header text
+  pdf.setFontSize(14); pdf.setFont('helvetica', 'bold'); pdf.setTextColor(30, 58, 95);
+  pdf.text('PD Verification Form', pageW - 14, 14, { align: 'right' });
+  pdf.setFontSize(8); pdf.setFont('helvetica', 'normal'); pdf.setTextColor(71, 85, 105);
+  pdf.text('Generated: ' + new Date().toLocaleString('en-IN', { day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true }) + (currentUser ? '  |  By: ' + currentUser.username : ''), pageW - 14, 19, { align: 'right' });
+
+  // Blue location banner
+  pdf.setFillColor(37, 99, 235);
+  pdf.rect(14, 24, pageW - 28, 8, 'F');
+  pdf.setFontSize(9); pdf.setFont('helvetica', 'bold'); pdf.setTextColor(255, 255, 255);
+  pdf.text('Location:  ' + d.location, pageW / 2, 29.5, { align: 'center' });
+
+  // Table rows
+  var tableRows = [
+    ['Customer Name', d.name.toUpperCase()],
+    ['Case Type', d.caseType],
+    ['CIBIL Score', String(d.cibil)],
+    ['Monthly Salary', pdfSafe('Rs.' + d.salary)],
+    ['ROI', d.roi + '% / day'],
+    ['Sanction Amount', pdfSafe(d.sanctionText)],
+    ['Admin Fee', pdfSafe('₹' + d.adminFee)],
+    ['Contact Number', d.contact],
+    ['Home Address', d.address1],
+    ['Office Address', d.address2 || '-'],
+    ['Bank Account', d.bankName],
+  ];
+
+  var highlightRows = [
+    ['Verification Type', d.verification],
+  ];
+
+  var bottomRows = [
+    ['Repayment Date', d.repayDate],
+    ['Number of Days', String(d.days).replace(/ Days/i, '')],
+    ['Residence Type', d.residence],
+    ['Documents Collected', d.collected.length ? d.collected.join(', ') : 'None'],
+    ['Documents In Process', d.pending.length ? d.pending.join(', ') : 'All Collected'],
+    ['Remarks', d.remarks],
+  ];
+
+  var allRows = tableRows.concat(highlightRows).concat(bottomRows);
+  var addressRowIdx1 = 8;
+  var addressRowIdx2 = 9;
+  var highlightStart = tableRows.length;
+  var highlightEnd = tableRows.length + highlightRows.length;
+  var docCollectedIdx = tableRows.length + highlightRows.length + 3;
+  var docPendingIdx = tableRows.length + highlightRows.length + 4;
+  var remarksIdx = allRows.length - 1;
+
+  pdf.autoTable({
+    startY: 34,
+    margin: { left: 14, right: 14 },
+    head: [],
+    body: allRows,
+    theme: 'grid',
+    styles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+    columnStyles: {
+      0: { cellWidth: 52, fontStyle: 'bold', fillColor: [248, 250, 252], textColor: [51, 65, 85] },
+      1: { fontStyle: 'bold' }
+    },
+    didParseCell: function(data) {
+      var i = data.row.index;
+      if (i >= highlightStart && i < highlightEnd) {
+        data.cell.styles.fillColor = [254, 243, 199];
+        data.cell.styles.textColor = [146, 64, 14];
+      }
+      if (i === docCollectedIdx) {
+        data.cell.styles.fillColor = [236, 253, 245];
+        data.cell.styles.textColor = [6, 95, 70];
+      }
+      if (i === docPendingIdx) {
+        data.cell.styles.fillColor = [254, 242, 242];
+        data.cell.styles.textColor = [153, 27, 27];
+      }
+      if (i === remarksIdx) {
+        data.cell.styles.fillColor = data.column.index === 0 ? [219, 234, 254] : [239, 246, 255];
+        data.cell.styles.textColor = [30, 58, 95];
+        data.cell.styles.fontSize = 9;
+      }
+      if ((i === addressRowIdx1 || i === addressRowIdx2) && data.column.index === 1) {
+        data.cell.styles.textColor = [37, 99, 235];
+      }
+    },
+    didDrawCell: function(data) {
+      if (data.column.index === 1 && data.row.index === addressRowIdx1 && d.address1 !== '-') {
+        pdf.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: 'https://www.google.com/maps/search/' + encodeURIComponent(d.address1) });
+      }
+      if (data.column.index === 1 && data.row.index === addressRowIdx2 && d.address2) {
+        pdf.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: 'https://www.google.com/maps/search/' + encodeURIComponent(d.address2) });
+      }
+    }
+  });
+
+  pdf.save((d.name || 'PD_Form').replace(/\s+/g, '_') + '_PD_Form.pdf');
+}
+
+function savePDFormExcel() {
+  var d = getPDFormData();
+  if (!d) { alert('Please run credit analysis first.'); return; }
+
+  var rows = [
+    ['Location', d.location],
+    ['Customer Name', d.name.toUpperCase()],
+    ['Case Type', d.caseType],
+    ['CIBIL Score', d.cibil],
+    ['Monthly Salary', '₹' + d.salary],
+    ['ROI', d.roi + '% / day'],
+    ['Sanction Amount', d.sanctionText],
+    ['Admin Fee', '₹' + d.adminFee],
+    ['Contact Number', d.contact],
+    ['Home Address', d.address1],
+    ['Office Address', d.address2 || '-'],
+    ['Bank Account', d.bankName],
+    ['Verification Type', d.verification],
+    ['Repayment Date', d.repayDate],
+    ['Number of Days', String(d.days).replace(/ Days/i, '')],
+    ['Residence Type', d.residence],
+    ['Documents Collected', d.collected.length ? d.collected.join(', ') : 'None'],
+    ['Documents In Process', d.pending.length ? d.pending.join(', ') : 'All Collected'],
+    ['Remarks', d.remarks],
+  ];
+
+  var generatedBy = currentUser ? currentUser.username : '-';
+  var generatedDate = new Date().toLocaleDateString('en-IN');
+  var generatedDateTime = new Date().toLocaleString('en-IN', { day:'numeric', month:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+
+  // Section grouping for clean layout
+  var sections = [
+    { title: 'Applicant Information', rows: [0, 1, 2, 3, 4] },
+    { title: 'Loan Details', rows: [5, 6, 7] },
+    { title: 'Contact & Address', rows: [8, 9, 10, 11] },
+    { title: 'Verification', rows: [12, 13, 14, 15] },
+    { title: 'Documents', rows: [16, 17] },
+    { title: 'Remarks', rows: [18] },
+  ];
+
+  var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:spreadsheet" xmlns="http://www.w3.org/TR/REC-html40">';
+  html += '<head><meta charset="utf-8"/>';
+  html += '<style>';
+  html += 'table { border-collapse: collapse; width: 700px; }';
+  html += 'td { padding: 8px 14px; font-family: Calibri, Arial, sans-serif; font-size: 12px; vertical-align: top; }';
+  html += '.label { font-weight: 600; color: #374151; background: #f8fafc; width: 220px; border: 1px solid #d1d5db; }';
+  html += '.val { border: 1px solid #d1d5db; color: #1f2937; }';
+  html += '.section { background: #1e3a5f; color: #fff; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; padding: 7px 14px; border: none; }';
+  html += '.header { background: #2563eb; color: #fff; font-weight: 700; text-align: center; font-size: 14px; padding: 10px; border: none; }';
+  html += '.highlight-label { font-weight: 700; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; }';
+  html += '.highlight-val { color: #92400e; font-weight: 600; background: #fffbeb; border: 1px solid #fde68a; }';
+  html += '.green-label { font-weight: 600; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; }';
+  html += '.green-val { color: #065f46; background: #f0fdf4; border: 1px solid #a7f3d0; }';
+  html += '.red-label { font-weight: 600; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; }';
+  html += '.red-val { color: #991b1b; background: #fff5f5; border: 1px solid #fecaca; }';
+  html += '.remarks-val { color: #1e40af; font-weight: 600; background: #eff6ff; border: 1px solid #bfdbfe; }';
+  html += '</style></head>';
+  html += '<body><table>';
+
+  // Header row - company name + meta
+  html += '<tr><td style="border:none;font-size:18px;font-weight:700;color:#1e3a5f;font-family:Calibri,Arial;padding:12px 14px;">Quick Rupee Loan</td>';
+  html += '<td style="border:none;text-align:right;font-size:11px;color:#6b7280;font-family:Calibri,Arial;padding:12px 14px;">PD Verification Form<br/>Generated: ' + generatedDateTime + ' | By: ' + generatedBy + '</td></tr>';
+
+  // Spacer
+  html += '<tr><td colspan="2" style="border:none;height:6px;"></td></tr>';
+
+  // Location banner
+  html += '<tr><td colspan="2" class="header">Location: ' + d.location + '</td></tr>';
+
+  // Sections
+  sections.forEach(function(sec) {
+    // Section header
+    html += '<tr><td colspan="2" class="section">' + sec.title + '</td></tr>';
+
+    sec.rows.forEach(function(i) {
+      var r = rows[i];
+      var labelCls = 'label', valCls = 'val';
+
+      // Verification row
+      if (i === 12) { labelCls = 'highlight-label'; valCls = 'highlight-val'; }
+      // Documents collected
+      else if (i === 16) { labelCls = 'green-label'; valCls = 'green-val'; }
+      // Documents pending
+      else if (i === 17) { labelCls = 'red-label'; valCls = 'red-val'; }
+      // Remarks
+      else if (i === 18) { labelCls = 'label'; valCls = 'remarks-val'; }
+
+      var val = r[1];
+      // Google Maps links for addresses
+      if ((i === 9 && d.address1 && d.address1 !== '-') || (i === 10 && d.address2)) {
+        val = '<a href="https://www.google.com/maps/search/' + encodeURIComponent(r[1]) + '" style="color:#2563eb;">' + r[1] + '</a>';
+      }
+      // Right-align numeric values
+      var numAlign = '';
+      if (i === 3 || i === 7) numAlign = ' style="text-align:right;"';
+
+      html += '<tr><td class="' + labelCls + '">' + r[0] + '</td><td class="' + valCls + '"' + numAlign + '>' + val + '</td></tr>';
+    });
+  });
+
+  html += '</table></body></html>';
+
+  var blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = (d.name || 'PD_Form').replace(/\s+/g, '_') + '_PD_Form.xls';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════
+// CUSTOMER BEHAVIOR
+// ══════════════════════════════════════════
+
+let ciResults = [];
+
+function initCustomerBehavior() {
+  fetch('/api/ci-databases', { headers: authHeaders() }).then(r => r.json()).then(d => {
+    const el = document.getElementById('ci-databases');
+    if (d.databases && d.databases.length) {
+      el.innerHTML = d.databases.map(db =>
+        '<span style="display:inline-block;padding:3px 10px;background:rgba(37,99,235,0.1);color:var(--blue);border-radius:12px;font-size:11px;font-weight:600;">' + db + '</span>'
+      ).join('');
+    } else {
+      el.innerHTML = '<span style="color:#999;font-size:12px;">No databases found. Upload files to create one.</span>';
+    }
+  }).catch(() => {
+    document.getElementById('ci-databases').innerHTML = '<span style="color:var(--accent);font-size:12px;">Failed to load</span>';
+  });
+}
+
+async function ciSearch() {
+  const type = document.getElementById('ci-search-type').value;
+  const val = document.getElementById('ci-search-input').value.trim();
+  if (!val) { alert('Please enter a search term.'); return; }
+
+  const container = document.getElementById('ci-search-result');
+  const scoreContainer = document.getElementById('behavior-score-result');
+  container.innerHTML = '<div style="text-align:center;padding:20px;color:#999;"><span class="spinner"></span> Searching...</div>';
+  scoreContainer.innerHTML = '';
+
+  try {
+    const body = {}; body[type] = val;
+    const res = await fetch('/api/ci-search', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+    const data = await res.json();
+
+    if (!data.success) { container.innerHTML = '<div style="color:var(--accent);padding:12px;">' + (data.error || 'Search failed') + '</div>'; return; }
+    if (!data.records.length) { container.innerHTML = '<div style="text-align:center;padding:20px;color:#999;">No records found</div>'; return; }
+
+    ciResults = data.records;
+    const cols = ['Name', 'Mobile', 'Branch', 'Repay_Date', 'Collected_Date', 'PaymentStatus'];
+    const labels = { Name: 'Name', Mobile: 'Mobile', Branch: 'Branch', Repay_Date: 'Repay Date', Collected_Date: 'Collection Date', PaymentStatus: 'Payment Status' };
+    const statusColors = { EARLY: '#059669', ON_TIME: '#2563eb', GRACE_PERIOD: '#d97706', LATE: '#dc2626', NOT_COLLECTED: '#6b7280', PRECLOSE: '#7c3aed', SETTLEMENT: '#be185d', PART_PAYMENT: '#f59e0b' };
+
+    // Parse date for sorting (YYYY-MM-DD or DD-MM-YYYY)
+    function parseRepayDate(d) {
+      if (!d || d === '-') return 0;
+      const parts = String(d).split('-');
+      if (parts.length === 3) {
+        if (parts[0].length === 4) return new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+        return new Date(parts[2], parts[1] - 1, parts[0]).getTime();
+      }
+      return new Date(d).getTime() || 0;
+    }
+
+    // Group by Product, sort each group by Repay_Date desc
+    const grouped = {};
+    data.records.forEach(r => {
+      const prod = r.Product || 'Unknown';
+      if (!grouped[prod]) grouped[prod] = [];
+      grouped[prod].push(r);
+    });
+    const productKeys = Object.keys(grouped).sort();
+    productKeys.forEach(p => {
+      grouped[p].sort((a, b) => parseRepayDate(b.Repay_Date || b.RepayDate) - parseRepayDate(a.Repay_Date || a.RepayDate));
+    });
+
+    let html = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><div class="icon" style="background:#eef2ff;width:28px;height:28px;"><i class="fa-solid fa-table-list" style="color:var(--blue);font-size:12px;"></i></div><span style="font-size:14px;font-weight:700;">Loan Records</span><span style="font-size:12px;color:var(--ink-light);">' + data.total_records + ' records across ' + productKeys.length + ' product(s)</span></div>';
+
+    productKeys.forEach(prod => {
+      const rows = grouped[prod];
+      html += '<div style="margin-bottom:20px;">';
+      html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="display:inline-block;padding:3px 10px;background:rgba(37,99,235,0.1);color:var(--blue);border-radius:12px;font-size:12px;font-weight:700;">' + prod + '</span><span style="font-size:11px;color:var(--ink-light);">' + rows.length + ' records</span></div>';
+      html += '<div class="txn-table-wrap"><table class="txn-table"><thead><tr>';
+      cols.forEach(c => { html += '<th>' + (labels[c] || c) + '</th>'; });
+      html += '</tr></thead><tbody>';
+      rows.forEach(r => {
+        html += '<tr>';
+        cols.forEach(c => {
+          let v = r[c] || r[c.replace('_', '')] || '-';
+          if (c === 'PaymentStatus' && v !== '-') {
+            const clr = statusColors[v] || '#6b7280';
+            v = '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:' + clr + '15;color:' + clr + ';">' + v.replace('_', ' ') + '</span>';
+          }
+          html += '<td>' + v + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div></div>';
+    });
+
+    // Fetch behavior score (shows above records)
+    fetchBehaviorScore(body);
+
+    container.innerHTML = html;
+  } catch (e) {
+    container.innerHTML = '<div style="color:var(--accent);padding:12px;">Network error: ' + e.message + '</div>';
+  }
+}
+
+async function fetchBehaviorScore(searchBody) {
+  const container = document.getElementById('behavior-score-result');
+  container.innerHTML = '<div style="text-align:center;padding:20px;color:#999;"><span class="spinner"></span> Calculating behavior score...</div>';
+
+  try {
+    const res = await fetch('/api/behavior-score', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(searchBody) });
+    const data = await res.json();
+
+    if (!data.success) { container.innerHTML = '<div style="color:#999;text-align:center;padding:20px;">Could not calculate score: ' + (data.error || '') + '</div>'; return; }
+
+    const score = data.behavior_score;
+    const max = data.max_score;
+    const pct = (score / max * 100).toFixed(0);
+    const risk = data.risk_label;
+    const riskColors = { 'Low Risk': '#059669', 'Medium Risk': '#d97706', 'High Risk': '#dc2626', 'Very High Risk': '#991b1b' };
+    const riskColor = riskColors[risk] || '#6b7280';
+    const bd = data.breakdown;
+
+    let html = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><div class="icon" style="background:#fef3c7;width:28px;height:28px;"><i class="fa-solid fa-gauge-high" style="color:#b45309;font-size:12px;"></i></div><span style="font-size:14px;font-weight:700;">Customer Behavior Score</span></div>';
+    html += '<div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-bottom:20px;">';
+    // Score circle
+    html += '<div style="position:relative;width:120px;height:120px;">';
+    html += '<svg viewBox="0 0 36 36" style="width:120px;height:120px;transform:rotate(-90deg);">';
+    html += '<path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e8e4de" stroke-width="3"/>';
+    html += '<path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="' + riskColor + '" stroke-width="3" stroke-dasharray="' + pct + ', 100" stroke-linecap="round"/>';
+    html += '</svg>';
+    html += '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;">';
+    html += '<div style="font-size:28px;font-weight:700;color:' + riskColor + ';">' + score + '</div>';
+    html += '<div style="font-size:10px;color:#999;">/ ' + max + '</div></div></div>';
+
+    // Info
+    html += '<div>';
+    html += '<div style="font-size:20px;font-weight:700;color:' + riskColor + ';">' + risk + '</div>';
+    const ageStr = data.customer.age ? ' (' + data.customer.age + ' yrs)' : '';
+    html += '<div style="font-size:13px;color:var(--ink-light);margin-top:4px;">' + (data.customer.name || '') + ageStr + '</div>';
+    html += '<div style="font-size:12px;color:#999;margin-top:2px;">CIBIL: ' + (data.customer.cibil || 'N/A') + ' | Loans: ' + data.total_loans + '</div>';
+    html += '</div></div>';
+
+
+    // Payment status summary
+    const ps = data.payment_summary;
+    if (ps) {
+      html += '<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">';
+      const statusColors = { EARLY: '#059669', ON_TIME: '#2563eb', GRACE_PERIOD: '#d97706', LATE: '#dc2626', NOT_COLLECTED: '#6b7280', PRECLOSE: '#7c3aed', SETTLEMENT: '#be185d', PART_PAYMENT: '#f59e0b' };
+      for (const [st, count] of Object.entries(ps)) {
+        if (count > 0) {
+          const clr = statusColors[st] || '#6b7280';
+          html += '<span style="padding:4px 10px;border-radius:12px;font-size:11px;font-weight:600;background:' + clr + '15;color:' + clr + ';">' + st.replace('_', ' ') + ': ' + count + '</span>';
+        }
+      }
+      html += '</div>';
+    }
+
+    html += '<hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">';
+    container.innerHTML = html;
+  } catch (e) {
+    container.innerHTML = '<div style="color:var(--accent);padding:12px;">Error: ' + e.message + '</div>';
+  }
+}
+
+async function ciUpload() {
+  const disbursed = document.getElementById('ci-file-disbursed').files[0];
+  const collection = document.getElementById('ci-file-collection').files[0];
+  if (!disbursed || !collection) { alert('Please select both files.'); return; }
+
+  const container = document.getElementById('ci-upload-result');
+  container.innerHTML = '<div style="color:var(--blue);padding:8px;"><span class="spinner"></span> Processing files...</div>';
+
+  const fd = new FormData();
+  fd.append('disbursed', disbursed);
+  fd.append('collection', collection);
+
+  try {
+    const res = await fetch('/api/ci-upload', { method: 'POST', headers: authHeaders(), body: fd });
+    const data = await res.json();
+    if (data.success) {
+      container.innerHTML = '<div style="color:var(--accent2);padding:8px;font-weight:600;"><i class="fa-solid fa-circle-check"></i> ' + data.message + '</div>';
+      initCustomerBehavior(); // refresh database list
+    } else {
+      container.innerHTML = '<div style="color:var(--accent);padding:8px;">' + (data.error || 'Upload failed') + '</div>';
+    }
+  } catch (e) {
+    container.innerHTML = '<div style="color:var(--accent);padding:8px;">Network error: ' + e.message + '</div>';
+  }
+}
+
+// ══════════════════════════════════════════
+// DOCUMENT CHECKLIST
+// ══════════════════════════════════════════
+const docCheckItems = [
+  'Aadhaar Card', 'PAN Card', 'Address Proof', 'Bank Statement', 'Salary Slip',
+  'Employee ID / Offer Letter', 'CIBIL', 'Cheque', 'Video KYC', 'E-Sign', 'Mandate',
+  'Alternative Number', 'Reference Number', 'Official Mail ID / Domain Photo'
+];
+const docCheckKey = 'fintools_doc_checklist';
+
+function loadDocChecklist() {
+  try { return JSON.parse(localStorage.getItem(docCheckKey)) || {}; } catch { return {}; }
+}
+function saveDocChecklist(state) { localStorage.setItem(docCheckKey, JSON.stringify(state)); }
+
+function renderDocChecklist() {
+  updateDocSummary();
+}
+
+// ── Inline Document Dropdown (Credit Analyser) ──
+function toggleDocDropdown() {
+  const dd = document.getElementById('ca-doc-list-dropdown');
+  const arrow = document.getElementById('ca-doc-arrow');
+  const isOpen = dd.style.display !== 'none';
+  dd.style.display = isOpen ? 'none' : 'block';
+  arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+  if (!isOpen) renderDocDropdown();
+}
+
+function renderDocDropdown() {
+  const dd = document.getElementById('ca-doc-list-dropdown');
+  const state = loadDocChecklist();
+  dd.innerHTML = docCheckItems.map(item => {
+    const checked = state[item] ? 'checked' : '';
+    return '<label style="display:flex;align-items:center;gap:10px;padding:7px 14px;cursor:pointer;font-size:13px;color:var(--ink);transition:background 0.15s;' + (state[item] ? 'background:#f0fdf4;' : '') + '" onmouseenter="this.style.background=\'#f1f5f9\'" onmouseleave="this.style.background=\'' + (state[item] ? '#f0fdf4' : '') + '\'">' +
+      '<input type="checkbox" ' + checked + ' style="accent-color:var(--accent2);width:16px;height:16px;cursor:pointer;" onchange="onDocItemToggle(\'' + item.replace(/'/g, "\\'") + '\')">' +
+      '<span>' + item + '</span>' +
+      (state[item] ? '<i class="fa-solid fa-circle-check" style="margin-left:auto;color:var(--accent2);font-size:12px;"></i>' : '') +
+      '</label>';
+  }).join('');
+  updateDocSummary();
+}
+
+function onDocItemToggle(item) {
+  const s = loadDocChecklist();
+  s[item] = !s[item];
+  saveDocChecklist(s);
+  renderDocDropdown();
+  renderDocChecklist();
+}
+
+function updateDocSummary() {
+  const state = loadDocChecklist();
+  const count = Object.values(state).filter(Boolean).length;
+  const total = docCheckItems.length;
+  const el = document.getElementById('ca-doc-summary');
+  if (count === 0) {
+    el.textContent = 'Select documents...';
+    el.style.color = 'var(--ink-light)';
+  } else {
+    el.innerHTML = '<span style="color:var(--accent2);font-weight:600;">' + count + '</span><span style="color:var(--ink-light);"> / ' + total + ' collected</span>';
+  }
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  const dd = document.getElementById('ca-doc-dropdown');
+  if (dd && !dd.contains(e.target)) {
+    document.getElementById('ca-doc-list-dropdown').style.display = 'none';
+    document.getElementById('ca-doc-arrow').style.transform = '';
+  }
+});
+</script>
+
+
+<script>updateDocSummary();</script>
+
+<script>
+// The preview iframe can't send the login token, so /api/site-proxy (behind login) would
+// answer 401 "Session expired". Fetch the page with the token instead and hand the HTML
+// to the sandboxed iframe via srcdoc. The proxy's <base href> keeps the site's assets loading.
+async function loadSitePreview(url) {
+  const frame = document.getElementById('dv-site-frame');
+  if (!frame) return;
+  const msg = function(t) { return '<div style="font:14px system-ui,sans-serif;padding:24px;color:#64748b;text-align:center;">' + t + '</div>'; };
+  frame.srcdoc = msg('Loading preview…');
+  try {
+    const res = await fetch('/api/site-proxy?url=' + encodeURIComponent(url), { headers: authHeaders() });
+    if (res.status === 401) return;  // the global 401 guard already shows the login screen
+    const html = await res.text();
+    if (frame.isConnected) frame.srcdoc = html;  // skip if the CM already ran another check
+  } catch (e) {
+    if (frame.isConnected) frame.srcdoc = msg('Could not load the preview. Use the <b>Open</b> button.');
+  }
+}
+
+async function verifyDomain() {
+  const email = document.getElementById('dv-email').value.trim();
+  const company = document.getElementById('dv-company').value.trim();
+  const resultDiv = document.getElementById('dv-result');
+  const btn = document.getElementById('dv-verify-btn');
+
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    resultDiv.style.display = '';
+    resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;">Enter a valid work email address.</div>';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin btn-icon"></i> Verifying...';
+  resultDiv.style.display = '';
+  resultDiv.innerHTML = '<div style="padding:10px;color:#64748b;font-size:13px;">Checking domain &amp; company match…</div>';
+
+  try {
+    const res = await fetch('/api/verify-domain', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ email: email, company: company })
+    });
+    const d = await res.json();
+
+    if (!res.ok || d.success === false || d.error) {
+      let msg = d.error || d.message || d.detail || ('Verification failed (HTTP ' + res.status + ')');
+      if (typeof msg !== 'string') msg = JSON.stringify(msg);
+      resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;"><i class="fa-solid fa-circle-xmark"></i> ' + msg + '</div>';
+      return;
+    }
+
+    // Credit Desk's own rules (domain_rules.py) run before the paid API.
+    // reject = generic / disposable email provider: the API was not called.
+    // review = warning shown on top of the API verdict.
+    const lc = d.local_check || null;
+    if (lc && lc.level === 'reject') {
+      let h = '<div style="padding:16px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;max-width:560px;box-sizing:border-box;">';
+      h += '<div style="font-weight:800;color:#991b1b;font-size:16px;"><i class="fa-solid fa-ban"></i> Rejected — ' + esc(lc.title) + '</div>';
+      h += '<div style="margin-top:10px;font-size:13px;color:#334155;line-height:1.5;">' + esc(lc.reason) + '</div>';
+      h += '<table style="width:100%;border-collapse:collapse;margin-top:12px;">';
+      [['Email', d.email], ['Company', d.company], ['Domain', d.domain], ['Matched', lc.matched]].forEach(function(r) {
+        if (r[1]) h += '<tr><td style="padding:5px 0;color:#475569;font-weight:600;width:150px;font-size:13px;">' + r[0] + '</td><td style="padding:5px 0;color:#1e293b;font-weight:700;font-size:13px;word-break:break-word;">' + esc(r[1]) + '</td></tr>';
+      });
+      h += '</table>';
+      h += '</div>';
+      resultDiv.innerHTML = h;
+      return;
+    }
+    // The API says it isn't a company email but our lists missed it: treat it the same as a review hit
+    const warn = (lc && lc.level === 'review') ? lc
+               : (d.email_type && d.email_type !== 'company' ? { title: 'Not a company email', reason: 'This is listed as a ' + d.email_type + ' email, not a company email. Ask for the official work email.' } : null);
+
+    // A domain younger than 1 year is a hard red flag — it OVERRIDES the API verdict.
+    // A brand-new domain that matches a company name is exactly what a fake employer looks like.
+    const ageDays = typeof d.age_days === 'number' ? d.age_days : null;
+    const newDomain = ageDays !== null && ageDays < 365;
+
+    // Verdict theming
+    const verdict = (d.verdict || 'UNKNOWN').toUpperCase();
+    let theme;
+    if (newDomain) theme = { bg:'#fef2f2', bd:'#fecaca', fg:'#991b1b', ic:'fa-triangle-exclamation', label:'High Risk — New Domain' };
+    else if (warn && (verdict === 'AUTHENTIC' || verdict === 'REVIEW')) theme = { bg:'#fffbeb', bd:'#fde68a', fg:'#92400e', ic:'fa-circle-exclamation', label:'Needs Review — ' + esc(warn.title) };
+    else if (verdict === 'AUTHENTIC') theme = { bg:'#f0fdf4', bd:'#bbf7d0', fg:'#065f46', ic:'fa-circle-check', label:'Authentic' };
+    else if (verdict === 'REVIEW') theme = { bg:'#fffbeb', bd:'#fde68a', fg:'#92400e', ic:'fa-circle-exclamation', label:'Needs Review' };
+    else theme = { bg:'#fef2f2', bd:'#fecaca', fg:'#991b1b', ic:'fa-triangle-exclamation', label:verdict === 'UNKNOWN' ? 'Unknown' : 'Suspicious' };
+
+    const dash = function(v) { return (v === null || v === undefined || v === '') ? '<span style="color:#94a3b8;">—</span>' : v; };
+    function chip(label, state) {
+      const c = state === 'good' ? {b:'#dcfce7',t:'#065f46',i:'fa-check'} :
+                state === 'bad'  ? {b:'#fee2e2',t:'#991b1b',i:'fa-xmark'} :
+                state === 'warn' ? {b:'#fef3c7',t:'#92400e',i:'fa-triangle-exclamation'} :
+                                   {b:'#f1f5f9',t:'#64748b',i:'fa-minus'};
+      return '<span style="display:inline-flex;align-items:center;gap:5px;background:' + c.b + ';color:' + c.t + ';padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;"><i class="fa-solid ' + c.i + '"></i>' + label + '</span>';
+    }
+    function section(title) {
+      return '<div style="margin-top:16px;padding-bottom:4px;border-bottom:1px solid ' + theme.bd + ';font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:' + theme.fg + ';">' + title + '</div>';
+    }
+    function row(label, value) {
+      return '<tr><td style="padding:5px 0;color:#475569;font-weight:600;width:150px;vertical-align:top;font-size:13px;">' + label + '</td><td style="padding:5px 0;color:#1e293b;font-weight:700;font-size:13px;word-break:break-word;">' + dash(value) + '</td></tr>';
+    }
+
+    let html = '<div style="padding:16px;background:' + theme.bg + ';border:1px solid ' + theme.bd + ';border-radius:10px;height:100%;box-sizing:border-box;">';
+
+    // Verdict header (no numeric score — the verdict + reason is the honest signal)
+    html += '<div style="font-weight:800;color:' + theme.fg + ';font-size:16px;"><i class="fa-solid ' + theme.ic + '"></i> ' + theme.label + '</div>';
+
+    // reason — suppressed when the new-domain override fires (API reason would wrongly say "well established")
+    if (d.reason && !newDomain) html += '<div style="margin-top:10px;font-size:13px;color:#334155;line-height:1.5;">' + esc(d.reason) + '</div>';
+
+    // RED FLAG banner: newly registered domain (< 1 year old) — this drove the High Risk verdict above
+    if (newDomain) {
+      const ageTxt = ageDays < 31 ? (ageDays + ' day' + (ageDays === 1 ? '' : 's')) : (d.domain_age || (ageDays + ' days'));
+      html += '<div style="margin-top:12px;padding:11px 13px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;color:#991b1b;font-size:13px;font-weight:600;line-height:1.5;"><i class="fa-solid fa-flag" style="margin-right:6px;"></i>RED FLAG: domain is only ' + ageTxt + ' old (less than 1 year). Even though it matches the company name, a newly registered domain is a common sign of a shell or fake employer — verify carefully.</div>';
+    }
+
+    // Warning from our own lists (or the API's email_type) — explains the Needs Review verdict above
+    if (warn) {
+      html += '<div style="margin-top:12px;padding:11px 13px;background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;color:#92400e;font-size:13px;font-weight:600;line-height:1.5;"><i class="fa-solid fa-circle-exclamation" style="margin-right:6px;"></i>' + esc(warn.reason) + '</div>';
+    }
+
+    // Checked details
+    html += section('Checked');
+    html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+    html += row('Email', d.email);
+    html += row('Company', d.company);
+    html += row('Domain', d.domain);
+    if (d.name_match) {
+      const nm = String(d.name_match).toUpperCase();
+      const nmColor = nm === 'STRONG' ? '#065f46' : nm === 'NONE' ? '#991b1b' : '#92400e';
+      html += row('Company &#8596; Domain match', '<span style="color:' + nmColor + ';">' + nm + '</span>');
+    }
+    html += '</table>';
+
+    // Signal chips
+    html += section('Signals');
+    html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">';
+    d.checks.forEach(function(k) { html += chip(esc(k.label), k.ok ? 'good' : 'bad'); });
+    html += '</div>';
+
+    // Domain info
+    html += section('Domain Info');
+    html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+    html += row('Registrar', d.registrar ? esc(d.registrar) : null);
+    html += row('Registered', d.domain_registered ? esc(d.domain_registered) + (d.domain_age ? ' · ' + esc(d.domain_age) + ' old' : '') : null);
+    html += '</table>';
+
+    html += '</div>';
+
+    // Side window: live preview of the company website so the CM can eyeball it.
+    // Many corporate sites block embedding (X-Frame-Options) — keep a prominent "Open" fallback.
+    let sitePanel = '';
+    if (d.domain) {
+      const url = 'https://' + d.domain;
+      const safeUrl = url.replace(/"/g, '%22');
+      // Live view via our own server proxy (/api/site-proxy): fetches the site server-side,
+      // strips X-Frame-Options and injects <base href> so it renders in the iframe below.
+      sitePanel =
+        '<div style="flex:2 1 480px; min-width:320px; display:flex; flex-direction:column;">' +
+          '<div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; background:#fff; flex:1; display:flex; flex-direction:column;">' +
+            '<div style="display:flex; align-items:center; gap:8px; padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">' +
+              '<i class="fa-solid fa-globe" style="color:#64748b;"></i>' +
+              '<span style="font-size:12px; color:#334155; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + url + '</span>' +
+              '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#2563eb; text-decoration:none; font-weight:700; white-space:nowrap;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open</a>' +
+            '</div>' +
+            '<div style="flex:1 1 auto; min-height:420px; background:#fff;">' +
+              '<iframe id="dv-site-frame" title="Company website preview" referrerpolicy="no-referrer" sandbox="allow-scripts allow-popups allow-forms" style="width:100%; height:100%; border:0; display:block; background:#fff;"></iframe>' +
+            '</div>' +
+            '<div style="padding:7px 12px; font-size:11px; color:#94a3b8; background:#f8fafc; border-top:1px solid #e2e8f0;"><i class="fa-solid fa-circle-info"></i> Live view (loaded via our server). App-style sites (infosys, banks) may render partially — click <b>Open</b> for the real site.</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    resultDiv.innerHTML =
+      '<div style="display:flex; gap:16px; flex-wrap:wrap; align-items:stretch;">' +
+        '<div style="flex:1 1 380px; min-width:300px; max-width:560px;">' + html + '</div>' +
+        sitePanel +
+      '</div>';
+    if (d.domain) loadSitePreview('https://' + d.domain);
+  } catch(e) {
+    resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;">Domain verification is not available right now. Please try again later.</div>';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass btn-icon"></i> Verify';
+  }
+}
+
+['dv-email', 'dv-company'].forEach(function(id) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', function(e) { if (e.key === 'Enter') verifyDomain(); });
+});
+
+// ════════════ Payslip Check ════════════
+// ── BSA (Bank Statement Analyser) ──
+const BSA_BANKS = [
+  'HDFC Bank', 'ICICI Bank', 'State Bank of India', 'Axis Bank', 'Kotak Mahindra Bank', 'IDFC FIRST Bank',
+  'Yes Bank', 'IndusInd Bank', 'Bank of Baroda', 'Punjab National Bank', 'Canara Bank', 'Union Bank of India',
+  'Bank of India', 'Indian Bank', 'Central Bank of India', 'Bank of Maharashtra', 'Indian Overseas Bank',
+  'UCO Bank', 'IDBI Bank', 'Federal Bank', 'Karnataka Bank', 'Karur Vysya Bank', 'South Indian Bank',
+  'City Union Bank', 'RBL Bank', 'DCB Bank', 'Bandhan Bank', 'AU Small Finance Bank', 'Equitas Small Finance Bank',
+  'Jana Small Finance Bank', 'ESAF Small Finance Bank', 'Standard Chartered', 'HSBC', 'DBS Bank', 'SBM Bank India',
+  'Saraswat Bank', 'TJSB Sahakari Bank', 'Airtel Payments Bank', 'Fino Payments Bank'
+];
+let bsaBlobUrl = null;
+
+function initBsa() {
+  const box = document.getElementById('bsa-banks');
+  if (box.childElementCount) return;
+  const chip = 'padding:5px 11px;border:1px solid #e2e8f0;border-radius:999px;background:#f8fafc;font-size:12.5px;color:#334155;white-space:nowrap;';
+  box.innerHTML = BSA_BANKS.map(function(b) {
+    return '<span style="' + chip + '">' + esc(b) + '</span>';
+  }).join('') + '<span style="' + chip + 'color:#64748b;font-weight:600;">+ more</span>';
+}
+
+// POST the statement; the server replies with the .xlsx itself on success, JSON {error} otherwise.
+async function runBsa() {
+  const file = document.getElementById('bsa-file').files[0];
+  const pwdEl = document.getElementById('bsa-password');
+  const btn = document.getElementById('bsa-btn');
+  const resultDiv = document.getElementById('bsa-result');
+  if (!file) { alert('Select a bank statement PDF.'); return; }
+
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin btn-icon"></i> Analysing...';
+  resultDiv.style.display = '';
+  resultDiv.innerHTML = '<div style="padding:12px 14px;color:#64748b;font-size:13px;"><i class="fa-solid fa-spinner fa-spin" style="color:#2563eb;margin-right:6px;"></i>Reading statement — this can take up to a minute for long statements...</div>';
+  if (bsaBlobUrl) { URL.revokeObjectURL(bsaBlobUrl); bsaBlobUrl = null; }
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('password', pwdEl.value);
+
+  try {
+    const res = await fetch('/api/bsa', { method: 'POST', headers: authHeaders(), body: fd });
+    const ct = res.headers.get('Content-Type') || '';
+    if (!res.ok || ct.indexOf('json') !== -1) {
+      let d = {};
+      try { d = await res.json(); } catch (e) {}
+      if (d.needs_password) pwdEl.focus();
+      resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;"><i class="fa-solid fa-circle-xmark"></i> ' + esc(d.error || ('Analysis failed (HTTP ' + res.status + ')')) + '</div>';
+      return;
+    }
+    const blob = await res.blob();
+    bsaBlobUrl = URL.createObjectURL(blob);
+    const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
+    const name = m ? decodeURIComponent(m[1]) : file.name.replace(/\.pdf$/i, '') + '_BSA.xlsx';
+    resultDiv.innerHTML = '<div style="padding:14px 16px;background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid #16a34a;border-radius:10px;color:#065f46;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">' +
+      '<div style="flex:1;min-width:200px;"><div style="font-weight:800;font-size:15px;"><i class="fa-solid fa-circle-check"></i> Analysis ready</div>' +
+      '<div style="margin-top:4px;font-size:13px;word-break:break-all;">' + esc(name) + '</div></div>' +
+      '<a class="btn btn-green" href="' + bsaBlobUrl + '" download="' + esc(name) + '" style="text-decoration:none;"><i class="fa-solid fa-file-excel btn-icon"></i> Download Excel</a></div>';
+  } catch (e) {
+    resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;"><i class="fa-solid fa-circle-xmark"></i> Connection error: ' + esc(e.message) + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+async function checkPayslip() {
+  const file = document.getElementById('ps-file').files[0];
+  const pwdEl = document.getElementById('ps-password');
+  const btn = document.getElementById('ps-check-btn');
+  const resultDiv = document.getElementById('ps-result');
+  if (!file) { alert('Select a payslip PDF.'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin btn-icon"></i> Checking...';
+  resultDiv.style.display = '';
+  resultDiv.innerHTML = '<div style="padding:12px 14px;color:#64748b;font-size:13px;"><i class="fa-solid fa-spinner fa-spin" style="color:#2563eb;margin-right:6px;"></i>Checking payslip — this can take up to a minute...</div>';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('password', pwdEl.value);
+
+  try {
+    const res = await fetch('/api/payslip-check', { method: 'POST', headers: authHeaders(), body: fd });
+    const d = await res.json();
+    if (!res.ok || d.error) {
+      if (d.needs_password) pwdEl.focus();
+      if (d.not_payslip) {
+        resultDiv.innerHTML = '<div style="padding:14px 16px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:10px;color:#991b1b;">' +
+          '<div style="font-weight:800;font-size:15px;"><i class="fa-solid fa-file-circle-xmark"></i> Not a payslip</div>' +
+          '<div style="margin-top:6px;font-size:13px;line-height:1.5;">' + esc(d.error) + '</div></div>';
+        return;
+      }
+      resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;"><i class="fa-solid fa-circle-xmark"></i> ' + esc(d.error || ('Check failed (HTTP ' + res.status + ')')) + '</div>';
+      return;
+    }
+
+    const themes = {
+      GENUINE:       { bg:'#f0fdf4', bd:'#bbf7d0', fg:'#065f46', ic:'fa-circle-check',         label:'Genuine',       risk:'Low risk' },
+      NEEDS_REVIEW:  { bg:'#eff6ff', bd:'#bfdbfe', fg:'#1e40af', ic:'fa-user-check',           label:'Needs Review',  risk:'Medium risk' },
+      PROBABLY_FAKE: { bg:'#fffbeb', bd:'#fde68a', fg:'#92400e', ic:'fa-circle-exclamation',   label:'Probably Fake', risk:'High risk' },
+      FAKE:          { bg:'#fef2f2', bd:'#fecaca', fg:'#991b1b', ic:'fa-triangle-exclamation', label:'Fake',          risk:'Very high risk' }
+    };
+    const theme = themes[d.verdict] || themes.PROBABLY_FAKE;
+    const m = d.metadata || {};
+    const dash = function(v) { return (v === null || v === undefined || v === '') ? '<span style="color:#94a3b8;">—</span>' : esc(v); };
+    function section(title) {
+      return '<div style="margin-top:16px;padding-bottom:4px;border-bottom:1px solid ' + theme.bd + ';font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:' + theme.fg + ';">' + title + '</div>';
+    }
+    function row(label, value) {
+      return '<tr><td style="padding:5px 0;color:#475569;font-weight:600;width:150px;vertical-align:top;font-size:13px;">' + label + '</td><td style="padding:5px 0;color:#1e293b;font-weight:700;font-size:13px;word-break:break-word;">' + value + '</td></tr>';
+    }
+    function list(items, icon, color) {
+      return '<ul style="margin:8px 0 0;padding:0;list-style:none;">' + items.map(function(t) {
+        return '<li style="font-size:13px;color:#334155;line-height:1.5;margin-bottom:5px;"><i class="fa-solid ' + icon + '" style="color:' + color + ';margin-right:7px;"></i>' + esc(t) + '</li>';
+      }).join('') + '</ul>';
+    }
+    const chipStyle = {
+      pass: { b:'#dcfce7', t:'#065f46', i:'fa-check' },
+      warn: { b:'#fef3c7', t:'#92400e', i:'fa-triangle-exclamation' },
+      fail: { b:'#fee2e2', t:'#991b1b', i:'fa-xmark' },
+      review: { b:'#dbeafe', t:'#1e40af', i:'fa-lock-open' }
+    };
+
+    let html = '<div style="padding:16px;background:' + theme.bg + ';border:1px solid ' + theme.bd + ';border-radius:10px;">';
+    html += '<div style="font-weight:800;color:' + theme.fg + ';font-size:16px;"><i class="fa-solid ' + theme.ic + '"></i> ' + theme.label +
+            ' <span style="font-size:12px;font-weight:700;background:' + theme.bd + ';padding:2px 8px;border-radius:999px;margin-left:4px;">' + theme.risk + '</span>' +
+            (d.confidence ? ' <span style="font-size:12px;font-weight:600;opacity:.8;">· Confidence ' + esc(d.confidence) + '</span>' : '') + '</div>';
+    if (d.summary) html += '<div style="margin-top:10px;font-size:13px;color:#334155;line-height:1.5;">' + esc(d.summary) + '</div>';
+
+    // Unlocked / re-saved payslip: explain why it needs review and how to clear it
+    if (d.unlocked) {
+      const net = (d.payslips && d.payslips[0] && d.payslips[0].net_pay) ? fmt(d.payslips[0].net_pay) : 'the net pay';
+      html += '<div style="margin-top:12px;padding:12px 14px;background:#fff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;font-size:13px;color:#1e293b;line-height:1.55;">' +
+        '<div style="font-weight:800;color:#1e40af;margin-bottom:4px;"><i class="fa-solid fa-lock-open"></i> Why this needs review</div>' +
+        'This PDF was unlocked or re-saved. That erases the original file details — which payroll software created it and when — so the file itself can\'t be verified. ' +
+        (!d.figures_checked ? 'The salary figures were not checked either — see below.' : d.verdict === 'NEEDS_REVIEW' ? 'The salary figures, PF/TDS rules and attendance were still checked and look fine.' : 'Other problems were also found — see the checks below.') +
+        '<div style="font-weight:700;margin-top:8px;">To clear it:</div>' +
+        '<ol style="margin:4px 0 0 18px;padding:0;">' +
+          '<li>Ask for the <b>original password-protected PDF</b> and upload it with its password.</li>' +
+          '<li>Match <b>' + net + '</b> with the salary credit in the bank statement.</li>' +
+          '<li>Verify the UAN on EPFO.</li>' +
+        '</ol></div>';
+    }
+    // Scanned PDF: say plainly that the salary figures weren't checked
+    if (!d.figures_checked) {
+      html += '<div style="margin-top:12px;padding:12px 14px;background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:8px;font-size:13px;color:#92400e;line-height:1.55;">' +
+        '<div style="font-weight:800;"><i class="fa-solid fa-triangle-exclamation"></i> Salary figures NOT checked</div>' +
+        'The figures could not be read from this PDF (it may be a scan or photo). Ask for the original PDF. Do not approve on this result — match the net pay with the salary credit in the bank statement.</div>';
+    }
+
+    if (d.red_flags && d.red_flags.length) html += section('Red Flags') + list(d.red_flags, 'fa-flag', '#dc2626');
+    if (d.looks_fine && d.looks_fine.length) html += section('Looks Fine') + list(d.looks_fine, 'fa-check', '#16a34a');
+
+    html += section('Checks');
+    html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+    (d.checks || []).forEach(function(c) {
+      const s = chipStyle[c.status] || chipStyle.warn;
+      html += '<tr><td style="padding:6px 0;width:150px;vertical-align:top;"><span style="display:inline-flex;align-items:center;gap:5px;background:' + s.b + ';color:' + s.t + ';padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;"><i class="fa-solid ' + s.i + '"></i>' + esc(c.label) + '</span></td>' +
+              '<td style="padding:6px 0;font-size:13px;color:#1e293b;line-height:1.45;">' + esc(c.detail) + '</td></tr>';
+    });
+    html += '</table>';
+
+    // UAN / PF number — read from the PDF text, so shown in every mode
+    const ids = d.ids || {};
+    function idChip(ok, okText, badText) {
+      const s = ok === true ? chipStyle.pass : ok === false ? chipStyle.fail : chipStyle.warn;
+      return ' <span style="display:inline-flex;align-items:center;gap:4px;background:' + s.b + ';color:' + s.t + ';padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px;"><i class="fa-solid ' + s.i + '"></i>' + (ok === true ? okText : badText) + '</span>';
+    }
+    html += section('UAN & PF Number');
+    html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+    html += row('UAN', ids.uan
+      ? esc(ids.uan) + idChip(ids.uan_valid, '12 digits', ids.uan.length + ' digits — invalid')
+      : dash(null) + idChip(null, '', 'Not on payslip'));
+    html += row('PF number', ids.pf_number ? esc(ids.pf_number) + idChip(true, 'Present', '') : dash(null) + idChip(null, '', 'Not on payslip'));
+    html += '</table>';
+
+    const slips = d.payslips || [];
+    if (slips.length) {
+      const p = slips[0];
+      const inr = function(v) { return v ? '₹' + Math.round(v).toLocaleString('en-IN') : '<span style="color:#94a3b8;">—</span>'; };
+      html += section('Payslip' + (slips.length > 1 ? 's (' + slips.length + ' months)' : ''));
+      html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+      html += row('Employer', dash(p.employer_name));
+      html += row('Employee', dash(p.employee_name));
+      html += row('Employee ID', dash(p.employee_id));
+      html += row('Designation', dash(p.designation));
+      html += '</table>';
+      html += '<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px;">';
+      html += '<tr style="color:#475569;text-align:right;"><th style="text-align:left;padding:4px 0;">Month</th><th>Days paid</th><th>Gross</th><th>Basic + DA</th><th>HRA</th><th>PF</th><th>TDS</th><th>Net pay</th><th>In words</th></tr>';
+      slips.forEach(function(s) {
+        const wordsBad = s.net_pay_in_words_value && Math.abs(s.net_pay_in_words_value - s.net_pay) > 1;
+        const share = s.wage_share ? ' <span style="color:#64748b;font-size:11px;">(' + Math.round(s.wage_share * 100) + '%)</span>' : '';
+        const days = s.paid_days
+          ? esc(s.paid_days) + (s.total_days ? ' / ' + esc(s.total_days) : '') + (s.lop_days ? ' <span style="color:#92400e;font-size:11px;">(' + esc(s.lop_days) + ' LOP)</span>' : '')
+          : '<span style="color:#991b1b;font-weight:700;">Not printed</span>';
+        html += '<tr style="text-align:right;color:#1e293b;"><td style="text-align:left;padding:4px 0;font-weight:700;">' + dash(s.pay_month) + '</td>' +
+                '<td>' + days + '</td>' +
+                '<td>' + inr(s.gross) + '</td><td>' + inr(s.basic + (s.da || 0)) + share + '</td><td>' + inr(s.hra) + '</td>' +
+                '<td>' + inr(s.pf) + '</td><td>' + inr(s.tds) + '</td>' +
+                '<td style="font-weight:700;">' + inr(s.net_pay) + '</td>' +
+                '<td style="' + (wordsBad ? 'color:#991b1b;font-weight:700;' : '') + '">' + inr(s.net_pay_in_words_value) + '</td></tr>';
+      });
+      html += '</table>';
+    }
+
+    html += section('PDF Metadata');
+    html += '<table style="width:100%;border-collapse:collapse;margin-top:4px;">';
+    html += row('Producer', dash(m.producer));
+    html += row('Creator', dash(m.creator));
+    if (m.xmp_tools) html += row('XMP tool history', dash(m.xmp_tools.join(', ')));
+    html += row('Author', dash(m.author));
+    html += row('Title', dash(m.title));
+    html += row('Created', dash(m.created));
+    html += row('Modified', dash(m.modified));
+    html += row('Pages', dash(m.pages));
+    html += row('PDF version', dash(m.pdf_version));
+    html += row('Password protected', m.encrypted ? 'Yes' : 'No');
+    html += row('Times saved', dash(m.saves));
+    html += row('Fonts', dash((m.fonts || []).join(', ')));
+    html += row('File size', dash(m.size_kb ? m.size_kb + ' KB' : null));
+    html += '</table>';
+
+    html += '</div>';
+    resultDiv.innerHTML = html;
+  } catch (e) {
+    resultDiv.innerHTML = '<div style="padding:10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px;">Payslip check is not available right now. Please try again later.</div>';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass btn-icon"></i> Check Payslip';
+  }
+}
+
+</script>
+
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+// ════════════ Serviceable Map ════════════
+let mapState = { map: null, data: null, pincodeIndex: null, regionLayer: null, pinLayer: null, highlightLayer: null, partialCityIndex: null };
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+const REGION_STYLE = {
+  color: '#c84b2f', weight: 2, opacity: 0.95,
+  fillColor: '#c84b2f', fillOpacity: 0.38,
+};
+const PIN_STYLE = {
+  color: '#a13a22', weight: 1, opacity: 1,
+  fillColor: '#c84b2f', fillOpacity: 0.85,
+};
+
+async function initServiceableMap() {
+  if (mapState.map) {
+    setTimeout(() => mapState.map.invalidateSize(), 50);
+    return;
+  }
+
+  const [data, geo] = await Promise.all([
+    fetch('/static/data/serviceable_areas.json').then(r => r.json()),
+    fetch('/static/data/india_metros.geojson').then(r => r.json()),
+  ]);
+  mapState.data = data;
+
+  const idx = {};
+  data.specific_pincodes.forEach(p => { idx[p.pincode] = p; });
+  mapState.pincodeIndex = idx;
+
+  // Metro centroid lookup (for fitBounds + search flyTo)
+  const metroCentroid = {};
+  data.all_pincodes_cities.forEach(c => { metroCentroid[c.city] = c; });
+  mapState.metroCentroid = metroCentroid;
+
+  const map = L.map('map-canvas', {
+    center: [22.5, 80.0],
+    zoom: 5, minZoom: 4, maxZoom: 14,
+    zoomControl: true, attributionControl: true,
+    zoomSnap: 0.5,
+  });
+  mapState.map = map;
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, OpenStreetMap contributors',
+    maxZoom: 16,
+  }).addTo(map);
+
+  const regionLayer = L.layerGroup().addTo(map);
+  const pinLayer   = L.layerGroup();
+
+  // ── Metros: real district polygons from GeoJSON
+  // Group features by metro so we can attach one popup/tooltip per metro
+  const byMetro = {};
+  geo.features.forEach(f => {
+    const m = f.properties.metro;
+    (byMetro[m] = byMetro[m] || []).push(f);
+  });
+  const metroLabelPos = {}; // for label placement
+  Object.entries(byMetro).forEach(([metro, features]) => {
+    const layer = L.geoJSON({ type: 'FeatureCollection', features }, {
+      style: () => ({ ...REGION_STYLE }),
+      onEachFeature: (feat, lyr) => {
+        lyr.on('mouseover', e => e.target.setStyle({ fillOpacity: 0.55 }));
+        lyr.on('mouseout',  e => e.target.setStyle({ fillOpacity: REGION_STYLE.fillOpacity }));
+      },
+    });
+    layer.bindPopup('<div class="pop-city">' + metro + '</div><div class="pop-meta">All pincodes serviced</div>');
+    // Place permanent label at metro centroid (from data file, not geojson — more reliable)
+    const c = metroCentroid[metro];
+    if (c) {
+      const labelMarker = L.marker([c.lat, c.lng], {
+        icon: L.divIcon({ className: 'svc-label-icon', html: '<div class="svc-label-text">' + metro + '</div>', iconSize: [120, 18], iconAnchor: [60, 9] }),
+        interactive: false,
+      });
+      regionLayer.addLayer(labelMarker);
+    }
+    regionLayer.addLayer(layer);
+  });
+
+  // ── Partial-pincode cities: aggregate blob + per-pincode circles
+  const groups = {};
+  data.specific_pincodes.forEach(p => { (groups[p.city] = groups[p.city] || []).push(p); });
+  const partialCityIdx = {};
+  Object.entries(groups).forEach(([city, pins]) => {
+    const lat = pins.reduce((s,p)=>s+p.lat,0) / pins.length;
+    const lng = pins.reduce((s,p)=>s+p.lng,0) / pins.length;
+    const maxKm = Math.max(...pins.map(p => haversineKm(lat, lng, p.lat, p.lng)));
+    const radius_m = Math.max((maxKm + 2) * 1000, 5000);
+    partialCityIdx[city] = { lat, lng, radius_m };
+
+    const blob = L.circle([lat, lng], { ...REGION_STYLE, radius: radius_m });
+    blob.bindPopup('<div class="pop-city">' + city + '</div><div class="pop-meta">' + pins.length + ' pincodes serviced</div>');
+    blob.on('mouseover', e => e.target.setStyle({ fillOpacity: 0.55 }));
+    blob.on('mouseout',  e => e.target.setStyle({ fillOpacity: REGION_STYLE.fillOpacity }));
+    regionLayer.addLayer(blob);
+
+    // Label on the blob
+    const labelMarker = L.marker([lat, lng], {
+      icon: L.divIcon({ className: 'svc-label-icon', html: '<div class="svc-label-text">' + city + '</div>', iconSize: [120, 18], iconAnchor: [60, 9] }),
+      interactive: false,
+    });
+    regionLayer.addLayer(labelMarker);
+
+    // Individual pincode circles for high-zoom detail
+    pins.forEach(p => {
+      const c = L.circle([p.lat, p.lng], { ...PIN_STYLE, radius: 1500, fillOpacity: 0.65 });
+      c.bindPopup('<div class="pop-city">' + p.city + '</div><div class="pop-meta">Pincode ' + p.pincode + '</div>');
+      c.bindTooltip(p.pincode, { direction: 'top' });
+      pinLayer.addLayer(c);
+    });
+  });
+  mapState.partialCityIndex = partialCityIdx;
+  mapState.regionLayer = regionLayer;
+  mapState.pinLayer = pinLayer;
+
+  const togglePins = () => {
+    if (map.getZoom() >= 9) { if (!map.hasLayer(pinLayer)) pinLayer.addTo(map); }
+    else { if (map.hasLayer(pinLayer)) map.removeLayer(pinLayer); }
+  };
+  map.on('zoomend', togglePins);
+
+  mapState.highlightLayer = L.layerGroup().addTo(map);
+
+  // Stats
+  const cityCount = data.all_pincodes_cities.length;
+  const pinCount  = data.specific_pincodes.length;
+  const partialCount = Object.keys(groups).length;
+  document.getElementById('map-legend-stats').textContent =
+    cityCount + ' metros · ' + partialCount + ' partial cities · ' + pinCount + ' pincodes';
+
+  const allPoints = [
+    ...data.all_pincodes_cities.map(c => [c.lat, c.lng]),
+    ...Object.values(partialCityIdx).map(c => [c.lat, c.lng]),
+  ];
+  setTimeout(() => {
+    map.invalidateSize();
+    map.fitBounds(allPoints, { padding: [50, 50], maxZoom: 6 });
+    togglePins();
+  }, 120);
+}
+
+const areaCache = {};
+async function fetchAreaName(pin) {
+  if (areaCache[pin] !== undefined) return areaCache[pin];
+  try {
+    const res = await fetch('https://api.postalpincode.in/pincode/' + pin);
+    const data = await res.json();
+    if (Array.isArray(data) && data[0]?.Status === 'Success' && data[0].PostOffice?.length) {
+      const offices = data[0].PostOffice;
+      const main = offices.find(o => o.BranchType === 'Head Post Office')
+                || offices.find(o => o.BranchType === 'Sub Post Office')
+                || offices[0];
+      const info = { area: main.Name, district: main.District, state: main.State };
+      areaCache[pin] = info;
+      return info;
+    }
+  } catch (e) { /* network/CORS — fall through */ }
+  areaCache[pin] = null;
+  return null;
+}
+
+function renderAreaSuffix(info) {
+  if (!info) return '';
+  return ' <span class="area-tag">' + (info.area || '') + (info.district ? ', ' + info.district : '') + '</span>';
+}
+
+async function checkPincode() {
+  const inp = document.getElementById('map-search-input');
+  const resBox = document.getElementById('map-search-result');
+  const pin = (inp.value || '').trim();
+
+  if (!/^\d{6}$/.test(pin)) {
+    resBox.className = 'map-search-result show fail';
+    resBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Enter a valid 6-digit pincode';
+    return;
+  }
+
+  mapState.highlightLayer.clearLayers();
+
+  // Show a pending state while we look up the area
+  resBox.className = 'map-search-result show pending';
+  resBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Looking up ' + pin + '…';
+  const areaInfoP = fetchAreaName(pin); // kick off in parallel
+
+  // 1. Direct pincode match (specific list)
+  const hit = mapState.pincodeIndex[pin];
+  if (hit) {
+    const info = await areaInfoP;
+    resBox.className = 'map-search-result show success';
+    resBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Serviceable — ' + hit.city + ' (' + pin + ')' + renderAreaSuffix(info);
+    const cityBlob = mapState.partialCityIndex[hit.city];
+    if (cityBlob) mapState.map.flyTo([cityBlob.lat, cityBlob.lng], 11, { duration: 0.7 });
+    setTimeout(() => flyAndPulse(hit.lat, hit.lng, 13), 700);
+    return;
+  }
+
+  // 2. Prefix match for "All pincodes" metros (first 3 digits → metro)
+  // All NCR pincodes (Delhi 110, Gurugram 122, Noida/GBN 201, Faridabad 121, Ghaziabad 201) map to Delhi NCR
+  const metroByPrefix = {
+    '560': 'Bangalore', '561': 'Bangalore', '562': 'Bangalore',
+    '600': 'Chennai',   '601': 'Chennai',   '602': 'Chennai', '603': 'Chennai',
+    '700': 'Kolkata',   '711': 'Kolkata',   '712': 'Kolkata',
+    '500': 'Hyderabad', '501': 'Hyderabad', '502': 'Hyderabad',
+    '110': 'Delhi NCR', '122': 'Delhi NCR', '121': 'Delhi NCR', '201': 'Delhi NCR', '203': 'Delhi NCR',
+    '400': 'Mumbai', '401': 'Mumbai', '402': 'Mumbai',
+    '411': 'Pune',   '412': 'Pune',
+    '380': 'Ahmedabad', '382': 'Ahmedabad'
+  };
+
+  const metro = metroByPrefix[pin.slice(0, 3)];
+  if (metro) {
+    const city = mapState.metroCentroid[metro];
+    if (city) {
+      const info = await areaInfoP;
+      resBox.className = 'map-search-result show success';
+      resBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Serviceable — ' + metro + ' (' + pin + ')' + renderAreaSuffix(info);
+      flyAndPulse(city.lat, city.lng, 10);
+      return;
+    }
+  }
+
+  // 3. Not serviceable
+  const info = await areaInfoP;
+  resBox.className = 'map-search-result show fail';
+  resBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Not serviceable — ' + pin + renderAreaSuffix(info);
+}
+
+function flyAndPulse(lat, lng, zoom) {
+  mapState.map.flyTo([lat, lng], zoom, { duration: 0.9 });
+  // Pulsing green ring on top of the target
+  const pulse = L.circleMarker([lat, lng], {
+    radius: 10,
+    color: '#1a6b4a',
+    weight: 2.5,
+    fillColor: '#1a6b4a',
+    fillOpacity: 0.35,
+    className: 'pin-pulse',
+  });
+  mapState.highlightLayer.addLayer(pulse);
+  setTimeout(() => mapState.highlightLayer.clearLayers(), 3000);
+}
+
+// Enter key submits search
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('map-search-input');
+  if (inp) {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); checkPincode(); }
+    });
+    inp.addEventListener('input', e => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+  }
+});
+</script>
+
+</div><!-- /app-container -->
+
+</body>
+</html>

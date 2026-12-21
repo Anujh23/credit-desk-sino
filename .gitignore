@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.claude/
+
+.CreditDesk_User_Guide.txt
+# logo source mockup (14 MB), kept out of the repo
+Final Logo Mockup*.pdf

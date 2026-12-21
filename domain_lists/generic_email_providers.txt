@@ -1,0 +1,89 @@
+# Generic email providers: an address AT one of these domains is a personal
+# mailbox, not a company email. Domain Verification rejects it without calling
+# Harbor.
+#
+# Match is on the email's own domain (and its subdomains) only. NEVER block a
+# company because its mail is HOSTED by Zoho / Proton / Sarv / XgenPlus /
+# Google: thousands of genuine SMEs run their own domain on those hosts.
+#
+# One domain per line. Lines starting with # are ignored.
+# Add new domains reported in the monthly CM huddle under "CM-reported".
+
+# --- CM-reported (huddle) ---
+proton.me
+protonmail.com
+protonmail.ch
+pm.me
+zoho.com
+zohomail.com
+zohomail.in
+sarv.com
+gmx.com
+gmx.net
+gmx.de
+gmx.us
+tuta.com
+tutanota.com
+tutanota.de
+tutamail.com
+tuta.io
+keemail.me
+# Skiff Mail shut down on 9 Aug 2024 (bought by Notion): any skiff.com address now is stale or fake
+skiff.com
+163.com
+126.com
+yeah.net
+xgenplus.com
+
+# --- Big free providers ---
+gmail.com
+googlemail.com
+yahoo.com
+yahoo.co.in
+yahoo.in
+yahoo.co.uk
+ymail.com
+rocketmail.com
+outlook.com
+outlook.in
+hotmail.com
+hotmail.co.in
+hotmail.co.uk
+live.com
+live.in
+msn.com
+icloud.com
+me.com
+mac.com
+aol.com
+mail.com
+email.com
+rediffmail.com
+yandex.com
+yandex.ru
+mail.ru
+qq.com
+foxmail.com
+sina.com
+naver.com
+fastmail.com
+hey.com
+mailfence.com
+posteo.de
+startmail.com
+runbox.com
+hushmail.com
+lycos.com
+inbox.com
+
+# --- Alias / relay services (hide the real address) ---
+duck.com
+simplelogin.com
+aleeas.com
+slmail.me
+addy.io
+anonaddy.com
+anonaddy.me
+mozmail.com
+passmail.net
+privaterelay.appleid.com
