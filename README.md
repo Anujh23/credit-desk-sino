@@ -47,6 +47,7 @@ Restart the server after changing `.env`.
 | Domain Verification | Checks a work email's domain against the company. Free and disposable emails are rejected before the paid call. Staffing firms and watch-list employers show a warning. A domain under 1 year old is always High Risk. |
 | BSA | Bank statement PDF to Excel report |
 | Payslip Check | Genuine / Needs Review / Probably Fake / Fake, with the checks, UAN / PF number and salary figures. Never shown as Genuine if the salary figures could not be read. |
+| Liveness Check | Link to send to the customer (https://sinolocationverify.netlify.app/). They take a selfie with the map, address and time printed on it and send it back on WhatsApp. Nothing is saved in this desk. |
 | Serviceable Map | Areas in `static/data/serviceable_areas.json` |
 | Not Eligible Professions | Restricted professions |
 | Credit Analyser | Customer search, score and sanction amount, PD form |
